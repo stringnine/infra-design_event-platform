@@ -1,0 +1,42 @@
+# Assignment references and local-only material
+/no-push/
+/.local/
+
+# Secrets and machine-specific configuration
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+.aws/
+
+# Terraform state, actual inputs and saved plans
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+
+# Build outputs and caches (keep Gradle Wrapper and dependency lock files)
+.gradle/
+**/build/
+node_modules/
+**/dist/
+coverage/
+*.log
+
+# Editors and operating systems
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

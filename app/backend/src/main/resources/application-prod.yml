@@ -1,0 +1,10 @@
+# 실제 HTTPS 서비스는 Secure 쿠키를 사용합니다.
+# HTTP 전용 과제 시연은 가상 계정에 한해 COOKIE_SECURE=false를 명시해야 합니다.
+app:
+  security:
+    cookie-secure: ${COOKIE_SECURE:true}
+  seed:
+    enabled: false
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
