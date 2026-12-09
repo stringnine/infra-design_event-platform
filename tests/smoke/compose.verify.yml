@@ -1,0 +1,18 @@
+# Use only with project name event-platform-backend-verify and the root compose file.
+# The verification database is disposable; the development data volume is not mounted.
+services:
+  postgres:
+    ports: !reset []
+    volumes: !reset []
+    restart: "no"
+  backend:
+    image: event-platform-backend:local
+    pull_policy: never
+    ports: !override
+      - "127.0.0.1::8080"
+    environment:
+      APP_VERSION: local-smoke
+      SEED_ENABLED: "true"
+      CACHE_ENABLED: "false"
+    restart: "no"
+volumes: !reset {}
