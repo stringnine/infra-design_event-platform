@@ -1,6 +1,6 @@
 # 백엔드 API 계약
 
-현재 백엔드 MVP의 연동 계약이다. 프론트는 후속 구현한다.
+현재 백엔드·프론트 MVP의 연동 계약이다.
 로컬 주소는 http://localhost:8080이며 AWS에서는 Nginx가 같은 출처의 /api로 전달할 예정이다.
 시각은 UTC ISO 8601로 전송하고 화면은 Asia/Seoul로 표시한다.
 
@@ -68,7 +68,7 @@ capacity는 1~100000, title은 최대 120자, description은 최대 10000자다.
 
 availability 결과는 eventId/capacity/registeredCount/remaining/status/serverTime/registrationOpensAt/registrationClosesAt다.
 status는 UPCOMING/OPEN/FULL/CLOSED다. 상세 화면은 우선 5초마다, 신청 후 즉시 재조회한다.
-포스터는 프론트 샘플 이미지로 연결한다. 무료·개인·1인 1회 신청이다.
+포스터는 프론트가 직접 작성한 카테고리별 그래픽을 사용한다. 무료·개인·1인 1회 신청이다.
 
 ## 신청
 | 메서드 | 경로 | 권한·결과 |

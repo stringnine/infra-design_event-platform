@@ -4,7 +4,7 @@
 
 - `.github/workflows/backend-ci.yml`: Backend CI.
 - `.github/workflows/frontend-ci.yml`: Frontend CI.
-- 두 워크플로 모두 main 대상 PR의 생성·추가 커밋·재오픈·내용/대상 수정 시 실행한다.
+- 두 워크플로 모두 main 대상 PR의 생성·추가 커밋·재오픈 시 실행한다. 사용자가 변경한 대로 PR 설명 수정은 실행 조건에서 제외한다.
 - 변경 경로 필터와 검사 생략 조건을 두지 않는다. 한쪽만 수정한 PR도 양쪽을 검사한다.
 - push·머지 후 실행·배포는 포함하지 않는다. 머지 전에 검사하는 pull_request 이벤트를 사용한다.
 - 동일 PR에 새 실행이 시작되면 같은 워크플로의 이전 실행을 취소한다.
@@ -37,21 +37,20 @@ pnpm check
 pnpm build
 ~~~
 
-프론트 구현 시 다음 파일과 스크립트를 함께 추가한다.
+프론트에 다음 파일과 스크립트를 포함한다.
 
-- app/frontend/package.json: packageManager에 고정된 pnpm 버전, scripts에 check와 build 정의.
+- app/frontend/package.json: packageManager에 pnpm 10.34.9 고정, scripts에 check와 build 정의.
 - check 스크립트: 린트·포맷·타입 검사 구성.
 - app/frontend/pnpm-lock.yaml: 설치 결과를 고정하는 lockfile.
 
-현재 프론트 앱은 미구현이다. 사용자의 지시에 따라 앱 유무에 따른 생략도 두지 않았다.
-이 상태로 GitHub에서 실행하면 Frontend CI는 필요한 파일이 없어 실패한다.
-프론트 구현 전에는 실제 린트·빌드 검증이 완료된 것으로 기록하지 않는다.
+프론트 앱과 lockfile을 구현했으며 앱 유무나 변경 경로에 따른 생략 조건은 두지 않는다.
+로컬 검사와 실제 GitHub Actions 실행 결과는 구분해 기록한다.
 
 ## 머지 조건
 
 GitHub의 main 보호 규칙에서 Backend CI와 Frontend CI를 필수 검사로 지정한다.
 실제 실행 후 표시되는 job 이름으로 선택하고 필수 리뷰 승인 인원은 두지 않는다.
-Frontend CI를 필수로 지정하면 프론트 앱 구현·검증 전까지 해당 PR의 머지가 제한된다.
+두 CI 중 하나라도 실패하면 필수 검사 설정에 따라 머지가 제한된다.
 이 파일과 워크플로 작성만으로 원격 보호 규칙이 적용되는 것은 아니다.
 커밋·푸시·PR 생성은 사용자가 요청한 시점에 진행한다. 원격 보호 규칙 변경과 PR 머지는 별도 요청 범위를 따른다.
 

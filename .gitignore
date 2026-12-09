@@ -32,6 +32,8 @@ crash.*.log
 node_modules/
 **/dist/
 coverage/
+__pycache__/
+*.py[cod]
 *.log
 
 # Editors and operating systems

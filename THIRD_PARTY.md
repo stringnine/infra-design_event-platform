@@ -35,7 +35,7 @@ JUnit·AssertJ·Mockito 등 테스트 전이 의존성은 Spring Boot BOM과 Loc
 - https://docs.spring.io/spring-security/reference/7.1/servlet/exploits/csrf.html : 쿠키 기반 CSRF·마스킹·로그인 후 갱신 기준.
 - https://java.testcontainers.org/test_framework_integration/manual_lifecycle_control/ : 테스트 실행 중 공유 컨테이너 수명 관리.
 
-외부 이미지·로고·폰트·프론트 라이브러리는 아직 도입하지 않았다.
+외부 이미지·로고·폰트는 도입하지 않았다. 프론트 라이브러리는 아래 별도 표에 기록한다.
 최종 제출 시 전이 의존성 및 실제 배포 이미지까지 전체 라이선스·출처를 다시 점검한다.
 
 ## CI 구성요소
@@ -53,6 +53,33 @@ Actions의 전체 고정 커밋 SHA는 각 워크플로의 uses에 기록했다.
 | Setup Node | v7.0.0 | https://github.com/actions/setup-node |
 | actionlint (로컬 검증 도구) | 1.7.12 | https://github.com/rhysd/actionlint |
 
-프론트 CI의 기준 런타임은 Node.js 24다. pnpm 버전은 프론트 앱 구현 시 package.json의
-packageManager에 고정하며, 현재는 프론트 패키지를 설치하지 않았다.
+프론트 CI의 기준 런타임은 Node.js 24다. pnpm 10.34.9를 package.json의 packageManager에 고정한다.
 actionlint는 공식 릴리스 체크섬을 대조해 .local에 보관하며 Git에는 포함하지 않는다.
+
+## 프론트 구성요소
+
+직접 의존성의 버전·라이선스는 실제 설치한 package.json에서 확인했다.
+정확한 전이 버전·무결성은 app/frontend/pnpm-lock.yaml을 따른다.
+
+| 구성요소 | 버전 | 라이선스 | 출처·용도 |
+| --- | --- | --- | --- |
+| Node.js | 24.23.0 | MIT 및 동봉 고지 | https://nodejs.org/ · 개발·빌드 |
+| pnpm | 10.34.9 | MIT | https://pnpm.io/ · 패키지 관리 |
+| React / React DOM | 19.3.1 | MIT | https://react.dev/ · UI |
+| React Router DOM | 7.18.7 | MIT | https://reactrouter.com/ · SPA 라우팅 |
+| Lucide React | 1.89.0 | ISC | https://lucide.dev/ · SVG 아이콘 |
+| Vite | 8.4.2 | MIT | https://vite.dev/ · 개발 서버·번들 |
+| Vite React Plugin | 6.3.1 | MIT | https://github.com/vitejs/vite-plugin-react · React 변환 |
+| TypeScript | 6.0.3 | Apache-2.0 | https://www.typescriptlang.org/ · 타입 검사 |
+| ESLint / @eslint/js | 10.16.0 / 10.0.1 | MIT | https://eslint.org/ · 정적 검사 |
+| TypeScript ESLint | 8.75.0 | MIT | https://typescript-eslint.io/ · TS 린트 |
+| React Hooks / Refresh ESLint | 7.1.1 / 0.5.8 | MIT | https://github.com/facebook/react · Hooks, https://github.com/ArnaudBarre/eslint-plugin-react-refresh · 개발 갱신 검사 |
+| Prettier | 3.10.2 | MIT | https://prettier.io/ · 포맷 |
+| globals | 17.15.0 | MIT | https://github.com/sindresorhus/globals · 브라우저·Node 전역 선언 |
+| @types/react / react-dom / node | 19.3.3 / 19.3.0 / 24.19.4 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped · 타입 선언 |
+| Nginx | 1.30.8-alpine | BSD-2-Clause | https://nginx.org/ · 비루트 정적 서빙·API 프록시 |
+
+- https://event-us.kr/ : 행사 목록·배너·포스터 카드·상세 신청 패널의 화면 구성 참고.
+- 캠퍼스링크 로고·파비콘·카테고리 포스터·배너는 직접 작성한 SVG·CSS이며 이벤터스의 이미지나 로고를 복사하지 않았다.
+- 시스템 글꼴을 사용하며 외부 폰트 파일·CDN·유료 자산 요청은 없다.
+- Node·Nginx 컨테이너 태그는 docker-library/official-images의 현재 등록 태그를 확인했다. 실제 배포 이미지의 전체 OS·전이 의존성 고지는 제출 단계에서 확인한다.

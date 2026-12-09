@@ -8,6 +8,12 @@ no-push
 **/.env.*
 **/*.pem
 **/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/__pycache__
+**/*.py[cod]
 **/*.tfstate*
 **/*.tfvars
 **/*.tfplan
