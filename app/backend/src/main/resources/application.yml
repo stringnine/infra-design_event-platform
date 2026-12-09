@@ -1,0 +1,79 @@
+spring:
+  application:
+    name: event-platform
+  profiles:
+    default: local
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/event_platform}
+    username: ${DB_USERNAME:event_app}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      connection-timeout: 3000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      username: ${REDIS_USERNAME:}
+      password: ${REDIS_PASSWORD:}
+      timeout: 200ms
+      connect-timeout: 200ms
+      ssl:
+        enabled: ${REDIS_SSL_ENABLED:false}
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+
+server:
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState
+  health:
+    redis:
+      enabled: false
+
+app:
+  security:
+    jwt-secret-base64: ${JWT_SECRET_BASE64:}
+    issuer: event-platform
+    audience: event-platform-api
+    token-ttl: 30m
+    cookie-secure: ${COOKIE_SECURE:false}
+  cache:
+    enabled: ${CACHE_ENABLED:false}
+    ttl: 60s
+    retry-delay: 5s
+  instance-id: ${APP_INSTANCE_ID:}
+  version: ${APP_VERSION:local}
+  seed:
+    enabled: ${SEED_ENABLED:false}
+    admin-login-id: ${ADMIN_LOGIN_ID:admin}
+    admin-password: ${ADMIN_PASSWORD:}
+    user-count: ${SEED_USER_COUNT:0}
+    user-password: ${SEED_USER_PASSWORD:}
