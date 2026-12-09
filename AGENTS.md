@@ -3,8 +3,8 @@
 ## 목적과 범위
 - 인프라 설계 및 구축 개인 과제다. 성능·확장, 가용성 검증과 증빙을 우선한다.
 - 설명과 문서는 한국어, 코드·식별자·파일명은 영어를 사용한다.
-- 현재 승인 범위는 백엔드 MVP, Git 제외 규칙과 로컬 실행·검증 기반, GitHub 템플릿·작업 규칙과 이슈·브랜치 정리, 백엔드·프론트 PR CI 및 사용자가 요청한 커밋·푸시·PR 생성이다. 프론트 앱 구현은 아직 승인 범위에 포함하지 않는다.
-- 프론트는 블루 계열의 합의한 5개 화면으로 추후 구현한다. 인증은 JWT, 일반 사용자와 관리자를 구분한다.
+- 현재 승인 범위는 백엔드·프론트 MVP, Git 제외 규칙과 로컬 실행·검증·컨테이너 기반, GitHub 템플릿·작업 규칙·이슈·브랜치·PR CI다. 커밋·푸시·PR 생성은 해당 사용자 요청 범위와 시점을 따른다.
+- 프론트는 React·TypeScript·pnpm, 블루 #2563EB와 합의한 5개 화면이다. 인증은 JWT 쿠키, 일반 사용자와 관리자를 구분한다.
 
 ## 구조와 구현
 - `app/backend/`: Java 21, Spring Boot 4.1.1, Gradle Wrapper 9.7.1.
@@ -15,6 +15,9 @@
 - 앱의 단위·통합 테스트는 `app/backend/src/test/`에 둔다.
 - DTO는 Java record, 의존성은 생성자로 주입하고 공통 API 응답을 사용한다.
 - 신규 라이브러리는 실제 필요와 이유를 확인하고 버전을 고정한다.
+- `app/frontend/`: Node.js 24, pnpm 10.34.9, React 19.3.1, TypeScript 6.0.3, Vite 8.4.2. `src/` 아래 app·api·auth·components·hooks·lib·pages·styles로 책임을 나눈다.
+- 프론트는 같은 출처의 `/api`를 사용하고 HttpOnly 쿠키와 메모리 CSRF를 연동한다. JWT·비밀번호를 localStorage에 저장하지 않는다.
+- 서버 상태와 원본 자료는 백엔드가 결정한다. 정원은 상세에서 5초마다·신청 후 갱신하며 네트워크 오류가 난 신청은 자동 재시도하지 않는다.
 
 ## 검증
 - 개발 중: `app/backend/gradlew.bat -p app/backend compileJava bootJar`.
@@ -25,7 +28,8 @@
 - 실행한 검사와 미실행 검사를 구분하고, 실패를 숨기거나 측정 수치를 만들지 않는다.
 - PR CI는 `.github/workflows/backend-ci.yml`과 `frontend-ci.yml`로 나누고 main 대상 PR에서 모두 실행한다. 경로 필터나 프론트 앱 미구현을 이유로 한 생략 조건을 두지 않는다.
 - CI 백엔드 검사는 `check integrationTest bootJar`로 단위·통합 검사를 모두 포함한다. 프론트는 Node.js 24·pnpm의 `check`와 `build`를 기준으로 준비한다.
-- 프론트 앱은 미구현이므로 현재 Frontend CI의 실제 빌드 성공을 주장하지 않는다. 실행·필수 검사 적용 범위는 `docs/CI.md`를 따른다.
+- 프론트 검사: `pnpm -C app/frontend check`, `pnpm -C app/frontend build`. 실행·미실행 결과를 구분하고 원격 CI 결과는 실제 PR에서 확인한다.
+- 프론트 브라우저 검증은 가상 계정·자료와 격리된 로컬 DB를 사용한다. `config/nginx/frontend.conf`는 SPA 라우팅·같은 출처 API 프록시, `app/frontend/Dockerfile`은 비루트 Nginx 정적 서빙을 담당한다.
 
 ## 이슈와 브랜치
 - 변경 작업은 관련 이슈를 확인하고 이슈 단위 브랜치에서 진행한다. 같은 작업의 이슈는 중복 생성하지 않는다.

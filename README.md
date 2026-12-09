@@ -5,8 +5,8 @@
 - GitHub: https://github.com/stringnine/infra-design_event-platform
 - 우선순위: 성능·확장 → 가용성
 - AWS 목표 리전: 서울(ap-northeast-2)
-- 현재 구현: 백엔드 MVP와 로컬 실행·검증 기반
-- 프론트, Terraform, AWS 배포·성능 측정은 후속 단계다.
+- 현재 구현: 캠퍼스링크 프론트·백엔드 MVP와 로컬 실행·검증·컨테이너 기반
+- Terraform, AWS 배포·성능 측정은 후속 단계다.
 
 ## 백엔드 기능
 
@@ -18,7 +18,9 @@
 ## 구성
 
 ~~~text
+app/frontend/      React·TypeScript·pnpm, 5개 화면과 API 연동
 app/backend/       API·Flyway·단위/통합 테스트
+config/nginx/      프론트 정적 서빙·SPA 라우팅·API 프록시
 scripts/dev/       로컬 환경 생성·실행
 docs/              요구사항·실행·API 계약
 evidence/          실제 검증 기록
@@ -48,7 +50,20 @@ docker compose --profile app up -d --build --wait
 ~~~
 
 캐시도 사용할 때는 --profile cache를 추가한다.
-프론트는 아직 구현 전이며 현재는 API로 확인한다.
+프론트까지 컨테이너로 실행하려면 다음 명령을 사용한다. 프론트 주소는 http://localhost:8088이다.
+
+~~~powershell
+docker compose --profile app --profile web up -d --build --wait
+~~~
+
+프론트 개발 서버는 Node.js 24·pnpm 10.34.9 환경에서 별도 터미널로 실행한다.
+
+~~~powershell
+pnpm -C app/frontend install --frozen-lockfile
+pnpm -C app/frontend dev
+~~~
+
+개발 서버 주소는 http://localhost:5173이다. 기본 백엔드 프록시 대상은 http://127.0.0.1:8080이다.
 
 - Health: http://localhost:8080/actuator/health/liveness
 - 행사 목록: http://localhost:8080/api/events
@@ -56,6 +71,7 @@ docker compose --profile app up -d --build --wait
 - [API 계약](docs/API.md)
 - [MVP 요구사항](docs/REQUIREMENTS.md)
 - [PR CI 구성과 현재 실행 조건](docs/CI.md)
+- [프론트 실행·화면·연동 안내](docs/FRONTEND.md)
 
 ## 검증
 
@@ -67,6 +83,9 @@ docker compose --profile app up -d --build --wait
 첫 명령은 Docker가 필요 없다. 통합 테스트는 격리된 PostgreSQL·Valkey를 한 실행 안에서 공유한다.
 실제 수행 결과는 evidence/backend/에 기록한다. 로컬 테스트를 AWS 성능·가용성 달성으로 해석하지 않는다.
 현재 검증은 [단위 7개·통합 17개와 Docker HTTP 검사 13항목 성공](evidence/backend/2026-12-09-validation.md)이다.
+
+프론트는 `pnpm -C app/frontend check`와 `pnpm -C app/frontend build`로 검사한다.
+[프론트 화면·실제 연동·Nginx 검증과 증빙](evidence/frontend/2026-12-09-validation.md)에 실행 결과를 기록했다.
 
 ## 제외 자료와 시크릿
 
