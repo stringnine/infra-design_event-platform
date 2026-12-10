@@ -19,6 +19,15 @@
 
 Terraform 1.17.2, AWS Provider 6.25.0, Checkov 3.4.14, ShellCheck 0.12.0, Compose 2.40.3을 고정했다.
 AWS Provider는 공식 2025-12-04 릴리스이며 latest 자동 선택을 사용하지 않는다. 두 실행 루트의 `.terraform.lock.hcl`을 추적한다.
+Lock 파일을 갱신할 때는 Windows 개발 환경과 Linux CI의 검증값을 함께 등록한다. CI의 `-lockfile=readonly`는 유지한다.
+
+```powershell
+terraform '-chdir=infra/terraform/bootstrap' providers lock -platform=windows_amd64 -platform=linux_amd64
+terraform '-chdir=infra/terraform/environments/lab' providers lock -platform=windows_amd64 -platform=linux_amd64
+```
+
+위 명령은 공식 Registry의 Provider 패키지·서명을 확인하는 작업이며 AWS 계정 인증·자원 조회가 필요하지 않다.
+갱신 뒤에는 각 OS에서 별도 `TF_DATA_DIR`로 `init -backend=false -lockfile=readonly`와 `validate`를 확인한다.
 EC2는 검토·고정한 AL2023 x86_64 AMI와 그 AMI의 repository snapshot을 사용한다. t3.small·DB·캐시 사양은 후보이며 서울 지원·비용은 실제 plan 전에 확인한다.
 
 ## 2. AWS 인증은 언제 필요한가

@@ -190,3 +190,12 @@
 - 기존 정적 검사 결과와 AWS·Nginx 실행 파일 미검증 상태를 PR 템플릿에 구분해 기록한다. 코드 변경이 없어 긴 정적 검사를 반복하지 않고 공개 대상·공백·커밋 시크릿 검사를 수행한다.
 - AWS 인증·API·plan/apply/destroy·이미지 게시·실제 배포·머지는 요청 범위 밖이며, 기존 이슈와 생성 이후 PR을 자동 수정하지 않는다.
 - 커밋 직전 스테이징 검사에서 bootstrap 파일 끝의 추가 빈 줄을 발견해 정리했다. HCL 파싱 결과 불변과 Terraform fmt 검사를 확인했으며 구성 의미는 변경하지 않았다.
+
+## 2026-12-11 — Windows·Linux Provider Lock 수정
+
+- 사용자 요청: 두 OS에 맞는 Lock 파일 수정·검증 후 기존 PR #8 브랜치에 커밋·푸시, CI 결과 대기 제외.
+- 실제 CI 실패 원인: Linux Provider 설치는 성공했으나 기존 Windows h1만 등록된 Lock의 readonly 초기화 이후 unpacked cache 검증 실패. 최초 Windows 검증만으로 Linux 호환성을 충분히 확인하지 못한 오류다.
+- 공식 providers lock으로 windows_amd64·linux_amd64의 서명된 패키지를 확인하고 두 루트의 동일 Lock에 Linux h1을 추가했다. Provider 버전과 CI 읽기 전용 검사는 변경하지 않았다.
+- Windows와 기존 Ubuntu WSL의 Linux Terraform 1.17.2에서 각각 bootstrap·lab의 backend 비활성 readonly init·validate를 통과했다. Linux CLI 공식 SHA-256·Lock 불변·두 파일 일치·fmt도 확인했다.
+- [검증 기록](evidence/infra/2026-12-11-validation.md)과 Lock 갱신 안내를 보완했다. AWS API·인증·plan/apply/destroy·앱 검사는 수행하지 않았다.
+- 이슈·PR 본문·체크리스트 수정 없이 기존 feat/7-aws-terraform-deployment에 추가 커밋·푸시하고 원격 CI 결과는 조회·대기하지 않는다.

@@ -50,4 +50,20 @@ Checkov는 정적 전체 정책을 실행하고 soft-fail·전역 skip-check를 
 - 실제 이미지 digest와 검토된 clean commit이 아직 없으므로 배포 번들 생성·게시·S3 업로드는 실행하지 않았다.
 - Docker Engine이 꺼져 있어 로컬 Nginx 컨테이너 `nginx -t`는 미실행이다. Nginx 경로·헤더·블록 정적 계약을 검사했으며 실행 파일의 구문·실동작 검사는 배포 전 필요하다.
 - 앱 Actuator의 캐시 hit/miss 수집·CloudWatch 내보내기, k6·부하·장애·복구 실험과 실제 비용은 후속 작업이다.
-- 원격 CI는 아직 실행하지 않았다. 커밋·푸시·PR 생성은 별도 요청 범위다.
+- 최초 로컬 검증 당시 원격 CI는 미실행이었다. 이후 PR #8의 실패 원인과 Lock 수정 검증은 아래에 기록한다.
+
+## PR #8 Provider Lock 수정 검증
+
+- 실패 실행: [Infrastructure CI](https://github.com/stringnine/infra-design_event-platform/actions/runs/48594911630/job/149324723614?pr=8).
+- 원인: Provider ZIP의 `zh:` 검증값은 있었지만 Windows의 `h1:`만 등록돼 Linux에서 readonly init 뒤 unpacked cache 검증이 실패했다. AWS 인증·리소스 실행 이전의 오류다.
+- 수정: 공식 `terraform providers lock -platform=windows_amd64 -platform=linux_amd64`로 두 플랫폼의 서명된 패키지를 확인하고 동일 Provider 제약을 쓰는 bootstrap·lab Lock 파일에 Linux `h1:`을 추가했다.
+- Provider 6.25.0·Terraform 1.17.2·CI의 `-lockfile=readonly` 설정은 유지했다.
+
+| 검증 환경 | bootstrap | lab |
+| --- | --- | --- |
+| Windows amd64, Terraform 1.17.2 | 별도 TF_DATA_DIR의 backend 비활성·readonly init 및 validate 통과 | 동일 조건 통과 |
+| 기존 Ubuntu WSL, Linux amd64 Terraform 1.17.2 | 새 Linux cache에서 공식 Provider 설치·readonly init 및 validate 통과 | Linux cache 재사용·별도 TF_DATA_DIR의 동일 조건 통과 |
+
+Linux CLI는 공식 배포 파일의 SHA-256 확인 후 `.local/`에만 준비했다. Linux 검증 전후 두 Lock 파일의 해시 불변을 확인했다.
+두 Lock 파일의 일치·두 플랫폼 h1 포함·Terraform fmt 검사를 확인했다. 실제 AWS 인증·API·plan/apply/destroy는 수행하지 않았다.
+기존 PR 브랜치에 추가 커밋·푸시하며, 사용자 지시에 따라 이후 원격 CI 결과는 조회·대기하지 않는다.
