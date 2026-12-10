@@ -1,0 +1,65 @@
+name: Infrastructure CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  infrastructure:
+    name: Infrastructure CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TF_IN_AUTOMATION: 'true'
+      PYTHONUTF8: '1'
+      BC_SKIP_MAPPING: 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: '1.17.2'
+          terraform_wrapper: false
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13.3'
+          cache: pip
+          cache-dependency-path: scripts/infra/requirements.txt
+      - name: Install static analysis tools
+        run: |
+          python -m pip install --disable-pip-version-check -r scripts/infra/requirements.txt
+          bash scripts/infra/Install-Tools.sh "$RUNNER_TEMP/infra-tools"
+          echo "$RUNNER_TEMP/infra-tools" >> "$GITHUB_PATH"
+      - name: Check Terraform format and schema without AWS
+        run: |
+          terraform -chdir=infra/terraform fmt -check -recursive
+          for stack in bootstrap environments/lab; do
+            export TF_DATA_DIR="$RUNNER_TEMP/terraform-${stack//\//-}"
+            mkdir -p "$TF_DATA_DIR"
+            terraform -chdir="infra/terraform/$stack" init -backend=false -input=false -lockfile=readonly -no-color
+            terraform -chdir="infra/terraform/$stack" validate -no-color
+          done
+      - name: Check deployment contracts and scripts
+        run: |
+          python scripts/infra/check_static.py
+          python -m unittest discover -s tests/infra -v
+          python scripts/infra/check_compose.py
+          bash -n scripts/deploy/Deploy-App.sh
+          bash -n scripts/deploy/Smoke-Service.sh
+          bash -n .local/terraform-static/user-data.sh
+          shellcheck -s bash scripts/deploy/Deploy-App.sh scripts/deploy/Smoke-Service.sh scripts/infra/Install-Tools.sh
+          shellcheck -s bash .local/terraform-static/user-data.sh
+      - name: Check infrastructure security
+        run: checkov --directory infra/terraform --framework terraform --download-external-modules false --skip-download --compact --quiet
