@@ -1,0 +1,14 @@
+variable "name" { type = string }
+variable "region" { type = string }
+variable "vpc_id" { type = string }
+variable "kms_key_arn" { type = string }
+variable "flow_role_arn" { type = string }
+variable "alb_arn_suffix" { type = string }
+variable "target_group_arn_suffix" { type = string }
+variable "asg_name" { type = string }
+variable "db_identifier" { type = string }
+variable "min_targets" { type = number }
+variable "provision_only" { type = bool }
+variable "alarm_action_arns" { type = list(string) }
+variable "cache_enabled" { type = bool }
+variable "cache_cluster_ids" { type = set(string) }

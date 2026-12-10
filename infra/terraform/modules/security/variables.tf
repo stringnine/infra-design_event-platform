@@ -1,0 +1,11 @@
+variable "name" { type = string }
+variable "region" { type = string }
+variable "account_id" { type = string }
+variable "vpc_id" { type = string }
+variable "allowed_ingress_cidrs" { type = list(string) }
+variable "https_enabled" { type = bool }
+variable "app_secret_arn" { type = string }
+variable "artifact_bucket_name" { type = string }
+variable "extra_secret_kms_key_arns" { type = list(string) }
+variable "data_kms_key_arn" { type = string }
+variable "autoscaling_role_arn" { type = string }

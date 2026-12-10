@@ -1,0 +1,81 @@
+#!/bin/bash
+set -Eeuo pipefail
+umask 077
+export AWS_DEFAULT_REGION='${region}'
+export AWS_PAGER=''
+
+# AL2023 AMI에 고정된 repository snapshot 사용. 실제 설치는 승인된 apply 이후에만 실행.
+dnf install -y docker python3 jq tar gzip awscli-2 amazon-cloudwatch-agent
+systemctl enable --now docker amazon-ssm-agent
+install -d -m 0755 /usr/local/lib/docker/cli-plugins /opt/event-platform/releases /etc/event-platform /var/log/event-platform
+curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+  https://github.com/docker/compose/releases/download/v2.40.3/docker-compose-linux-x86_64 \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+echo 'dba9d98e1ba5bfe11d88c99b9bd32fc4a0624a30fafe68eea34d61a3e42fd372  /usr/local/lib/docker/cli-plugins/docker-compose' | sha256sum --check --status
+chmod 0755 /usr/local/lib/docker/cli-plugins/docker-compose
+
+cat > /etc/event-platform/runtime.json <<'RUNTIME'
+${runtime_config}
+RUNTIME
+cat > /etc/event-platform/cloudwatch.json <<'CLOUDWATCH'
+${cloudwatch_config}
+CLOUDWATCH
+chmod 0600 /etc/event-platform/*.json
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+  -a fetch-config -m ec2 -c file:/etc/event-platform/cloudwatch.json -s
+
+# 이 모드에서는 SSM 터널로 DB를 준비하며 앱·번들·시크릿 조회는 실행하지 않는다.
+if ${provision_only}; then
+  exit 0
+fi
+
+aws s3 cp 's3://${bucket}/${bundle_key}' /opt/event-platform/bundle.tar.gz --only-show-errors
+echo '${bundle_sha256}  /opt/event-platform/bundle.tar.gz' | sha256sum --check --status
+# 경로 탈출·심볼릭 링크·장치 파일이 없는 번들만 허용.
+python3 - <<'PY'
+import tarfile
+from pathlib import Path
+dest = Path('/opt/event-platform/releases/${bundle_sha256}')
+dest.mkdir(mode=0o755, exist_ok=True)
+with tarfile.open('/opt/event-platform/bundle.tar.gz', 'r:gz') as archive:
+    for member in archive.getmembers():
+        path = Path(member.name)
+        if path.is_absolute() or '..' in path.parts or not (member.isfile() or member.isdir()):
+            raise SystemExit('Invalid release archive member')
+    archive.extractall(dest)
+PY
+release='/opt/event-platform/releases/${bundle_sha256}'
+chmod 0755 "$release/scripts/deploy/Deploy-App.sh"
+ln -sfn "$release" /opt/event-platform/current
+
+curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+  https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
+  -o /etc/event-platform/rds-ca.pem
+chmod 0444 /etc/event-platform/rds-ca.pem
+
+cat > /etc/systemd/system/event-platform.service <<'SERVICE'
+[Unit]
+Description=Event Platform container deployment
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/event-platform/current
+ExecStart=/bin/bash /opt/event-platform/current/scripts/deploy/Deploy-App.sh
+ExecStop=/usr/bin/docker compose --project-name event-platform-aws -f /opt/event-platform/current/config/compose/aws.yml --env-file /run/event-platform/compose.env stop --timeout 30
+Restart=on-failure
+RestartSec=30
+TimeoutStartSec=600
+TimeoutStopSec=60
+StandardOutput=null
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+SERVICE
+systemctl daemon-reload
+systemctl enable --now event-platform.service

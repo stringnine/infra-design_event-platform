@@ -1,0 +1,7 @@
+# 실제 bootstrap 출력으로 교체하고 .local/에 저장. AWS 키를 넣지 않는다.
+bucket       = "replace-with-unique-event-platform-state"
+key          = "lab/terraform.tfstate"
+region       = "ap-northeast-2"
+encrypt      = true
+kms_key_id   = "arn:aws:kms:ap-northeast-2:123456789012:key/00000000-0000-0000-0000-000000000000"
+use_lockfile = true
