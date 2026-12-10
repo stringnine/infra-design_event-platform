@@ -53,12 +53,12 @@ API 장애를 예시 데이터로 대체하지 않으며, 오류·빈 목록·�
 | --- | --- | --- |
 | INF-01 | 서울 리전 2개 AZ, Public·Private App·Private Data 각 2개 서브넷 | 설계 합의. 실제 CIDR·AZ는 적용 전 확인 |
 | INF-02 | ALB 경유 접근, 앱 EC2 Public IP 없음, DB·캐시 비공개 | 설계 합의. 접근 제어 실측 필요 |
-| INF-03 | 각 EC2의 Nginx·React와 Spring Boot, 공유 RDS·Valkey | 설계 합의. AWS용 실행 설정 구현 예정 |
+| INF-03 | 각 EC2의 Nginx·React와 Spring Boot, 공유 RDS·Valkey | AWS용 실행 코드 작성. 실제 기동 검증 필요 |
 | INF-04 | 기준 1대·고정 2대·자동 확장 2~4대 프로필 | 설계 합의. 용량·스케일 이벤트 실측 필요 |
 | INF-05 | 캐시 비활성/활성 비교와 최종 RDS·캐시 이중화 | 단계별 설계 합의. 비용·지원 사양 확인 필요 |
 | INF-06 | 초기 NAT 1개 공유, 최종 AZ별 1개. 잔존 장애점 명시 | 설계 합의. 최종 유지 시간은 예산 검토 |
 | INF-07 | Terraform으로 생성·destroy·재생성, 변수·출력 분리 | 공식 필수. 이번 문서 단계에서 미실행 |
-| INF-08 | CloudWatch·앱 지표·로그·k6를 통한 관측 | 수집 경로·Agent·경보 구현 필요 |
+| INF-08 | CloudWatch·앱 지표·로그·k6를 통한 관측 | 인프라 지표·로그·Agent·경보 코드 작성. 앱 메트릭 수집·k6·실측은 후속 |
 | INF-09 | 최소 권한·시크릿 분리·정적 분석·증빙 마스킹 | Terraform·배포 구현 후 확인 |
 
 구성·보안 그룹·배포·잔존 장애점은 [아키텍처](ARCHITECTURE.md)를 기준으로 한다.

@@ -6,7 +6,7 @@
 - 우선순위: 성능·확장 → 가용성
 - AWS 목표 리전: 서울(ap-northeast-2)
 - 현재 구현: 캠퍼스링크 프론트·백엔드 MVP와 로컬 실행·검증·컨테이너 기반
-- Terraform, AWS 배포·성능 측정은 후속 단계다.
+- Terraform·AWS 배포 코드와 정적 검사 CI를 준비했다. 실제 AWS plan·배포·측정은 후속 단계다.
 
 ![AWS 목표 아키텍처](docs/images/campus%20link-architecture.png)
 
@@ -23,7 +23,11 @@
 app/frontend/      React·TypeScript·pnpm, 5개 화면과 API 연동
 app/backend/       API·Flyway·단위/통합 테스트
 config/nginx/      프론트 정적 서빙·SPA 라우팅·API 프록시
+infra/terraform/   State bootstrap·P0~P4 실험 환경·AWS 모듈
+config/compose/    AWS 컨테이너 실행 설정
 scripts/dev/       로컬 환경 생성·실행
+scripts/deploy/    배포 번들·앱 기동·운영자 DB 준비
+scripts/infra/     AWS 인증 없는 정적 검사
 docs/              요구사항·아키텍처·검증 계획·실행·API 계약
 evidence/          실제 검증 기록
 no-push/           과제 참고 PDF 등 로컬 전용 자료 (Git·Docker 제외)
@@ -77,6 +81,7 @@ pnpm -C app/frontend dev
 - [AWS 목표 아키텍처·배치·보안·실험 프로필](docs/ARCHITECTURE.md)
 - [AWS 그림 원본·draw.io 열기·수정 안내](docs/images/README.md)
 - [인프라 실험 조건·판정·증빙 계획](docs/VALIDATION.md)
+- [Terraform·AWS 배포 코드·인증 준비·정적 검사 안내](docs/INFRASTRUCTURE.md)
 
 인프라 문서는 설계 단계다. AWS 구축·측정 결과는 아직 없으며, 기존 로컬 검증 기록과 구분한다.
 수치 목표 중 초기 후보·추가 제안·배포 전 확인할 값은 REQUIREMENTS.md에 상태를 표시했다.
