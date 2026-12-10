@@ -35,7 +35,7 @@ JUnit·AssertJ·Mockito 등 테스트 전이 의존성은 Spring Boot BOM과 Loc
 - https://docs.spring.io/spring-security/reference/7.1/servlet/exploits/csrf.html : 쿠키 기반 CSRF·마스킹·로그인 후 갱신 기준.
 - https://java.testcontainers.org/test_framework_integration/manual_lifecycle_control/ : 테스트 실행 중 공유 컨테이너 수명 관리.
 
-외부 이미지·로고·폰트는 도입하지 않았다. 프론트 라이브러리는 아래 별도 표에 기록한다.
+프론트에 외부 이미지·로고·폰트는 도입하지 않았다. 프론트 라이브러리는 아래 별도 표에 기록한다.
 최종 제출 시 전이 의존성 및 실제 배포 이미지까지 전체 라이선스·출처를 다시 점검한다.
 
 ## CI 구성요소
@@ -83,3 +83,34 @@ actionlint는 공식 릴리스 체크섬을 대조해 .local에 보관하며 Git
 - 캠퍼스링크 로고·파비콘·카테고리 포스터·배너는 직접 작성한 SVG·CSS이며 이벤터스의 이미지나 로고를 복사하지 않았다.
 - 시스템 글꼴을 사용하며 외부 폰트 파일·CDN·유료 자산 요청은 없다.
 - Node·Nginx 컨테이너 태그는 docker-library/official-images의 현재 등록 태그를 확인했다. 실제 배포 이미지의 전체 OS·전이 의존성 고지는 제출 단계에서 확인한다.
+
+## AWS 설계·검증 계획 참고
+
+2026-12-09 설계 문서의 기술 근거다. 앱에 새로운 라이브러리는 도입하지 않았다.
+Terraform·AWS Provider·Checkov·k6의 도입 버전과 라이선스는 실제 구현 때 고정·확인한다.
+Mermaid 구성도는 직접 작성한 검토용 코드다. 초안 XML과 사용자 최종 PNG의 아이콘 출처는 아래에 기록하며 최종 보고서 PDF는 후속 작업이다.
+
+- [ALB 서브넷·대상·분산](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html)
+- [NAT Gateway의 AZ 장애 범위](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html)
+- [RDS Multi-AZ DB instance](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html)
+- [RDS 전환·재연결](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html)
+- [RDS PITR와 별도 DB 복구](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html)
+- [ElastiCache Valkey Multi-AZ](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/AutoFailover.html)
+- [ASG 목표 추적·워밍업](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html)
+- [CloudWatch Agent 수집 지표](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/metrics-collected-by-CloudWatch-agent.html)
+- [Terraform S3 State·잠금](https://developer.hashicorp.com/terraform/language/backend/s3)
+- [VPC NAT·Public IPv4 요금](https://aws.amazon.com/vpc/pricing/)
+- [k6 내장 지표](https://grafana.com/docs/k6/latest/using-k6/metrics/reference/)
+- [k6 누락 iteration](https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/dropped-iterations/)
+- [k6 기대 응답·실패 집계](https://grafana.com/docs/k6/latest/javascript-api/k6-http/set-response-callback/)
+
+## AWS 아키텍처 그림
+
+2026-12-09 작성. [그림 원본·사용 방법](docs/images/README.md).
+
+- [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/): 아키텍처 문서·다이어그램에 사용하는 AWS 서비스 아이콘의 공식 출처·사용 안내. AWS 상표·아이콘은 AWS에 귀속된다.
+- [draw.io AWS4 라이브러리](https://github.com/jgraph/drawio/blob/dev/src/main/webapp/js/diagramly/sidebar/Sidebar-AWS4.js), [AWS4 추가 도형](https://github.com/jgraph/drawio/blob/dev/src/main/webapp/js/diagramly/sidebar/Sidebar-AWS4b.js): 서비스 도형 이름·색상 확인. `mxgraph.aws4` 내장 도형을 참조했으며 라이브러리 구현 코드를 프로젝트에 복사하지 않았다.
+- [draw.io 다이어그램 생성 형식](https://www.drawio.com/docs/reference/diagram-generation/), [스타일 참조](https://www.drawio.com/docs/reference/diagram-generation/style-reference/), [mxfile XSD](https://www.drawio.com/mxfile.xsd): 편집 가능한 XML·도형·연결·그룹 형식과 파일 구조 검증 기준.
+- [draw.io 원본 XML 편집 안내](https://www.drawio.com/docs/manual/advanced/diagram-source-edit/), [내보내기 안내](https://www.drawio.com/docs/manual/export/): XML 붙여넣기와 PNG 내보내기 방법.
+- 자원 배치·서브넷·연결선·한국어 설명은 본 프로젝트 설계에 맞게 작성했다. GHCR 표시는 로고 파일을 가져오지 않고 텍스트 상자로 작성했다. 생성형 이미지 도구·외부 폰트 파일은 사용하지 않았다.
+- 보관 중인 `aws-architecture-target.xml`은 내장 도형을 참조한 초안이다. 최종 표시 이미지는 사용자가 draw.io에서 편집·확정한 `campus link-architecture.png`이며 초안 XML과 구분한다. AWS 아이콘을 프로젝트 자체의 상표나 로고로 사용하지 않는다.

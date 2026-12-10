@@ -8,6 +8,8 @@
 - 현재 구현: 캠퍼스링크 프론트·백엔드 MVP와 로컬 실행·검증·컨테이너 기반
 - Terraform, AWS 배포·성능 측정은 후속 단계다.
 
+![AWS 목표 아키텍처](docs/images/campus%20link-architecture.png)
+
 ## 백엔드 기능
 
 회원가입, JWT 쿠키 로그인·로그아웃, USER/ADMIN 권한, 공개 행사 목록·상세·정원 조회,
@@ -22,7 +24,7 @@ app/frontend/      React·TypeScript·pnpm, 5개 화면과 API 연동
 app/backend/       API·Flyway·단위/통합 테스트
 config/nginx/      프론트 정적 서빙·SPA 라우팅·API 프록시
 scripts/dev/       로컬 환경 생성·실행
-docs/              요구사항·실행·API 계약
+docs/              요구사항·아키텍처·검증 계획·실행·API 계약
 evidence/          실제 검증 기록
 no-push/           과제 참고 PDF 등 로컬 전용 자료 (Git·Docker 제외)
 ~~~
@@ -72,6 +74,12 @@ pnpm -C app/frontend dev
 - [MVP 요구사항](docs/REQUIREMENTS.md)
 - [PR CI 구성과 현재 실행 조건](docs/CI.md)
 - [프론트 실행·화면·연동 안내](docs/FRONTEND.md)
+- [AWS 목표 아키텍처·배치·보안·실험 프로필](docs/ARCHITECTURE.md)
+- [AWS 그림 원본·draw.io 열기·수정 안내](docs/images/README.md)
+- [인프라 실험 조건·판정·증빙 계획](docs/VALIDATION.md)
+
+인프라 문서는 설계 단계다. AWS 구축·측정 결과는 아직 없으며, 기존 로컬 검증 기록과 구분한다.
+수치 목표 중 초기 후보·추가 제안·배포 전 확인할 값은 REQUIREMENTS.md에 상태를 표시했다.
 
 ## 검증
 
