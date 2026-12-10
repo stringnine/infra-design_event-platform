@@ -1,0 +1,4 @@
+# 비민감 예시. 실제 입력 파일은 .local/에 보관.
+account_id        = "123456789012"
+region            = "ap-northeast-2"
+state_bucket_name = "replace-with-unique-event-platform-state"

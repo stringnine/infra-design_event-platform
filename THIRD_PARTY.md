@@ -114,3 +114,31 @@ Mermaid 구성도는 직접 작성한 검토용 코드다. 초안 XML과 사용�
 - [draw.io 원본 XML 편집 안내](https://www.drawio.com/docs/manual/advanced/diagram-source-edit/), [내보내기 안내](https://www.drawio.com/docs/manual/export/): XML 붙여넣기와 PNG 내보내기 방법.
 - 자원 배치·서브넷·연결선·한국어 설명은 본 프로젝트 설계에 맞게 작성했다. GHCR 표시는 로고 파일을 가져오지 않고 텍스트 상자로 작성했다. 생성형 이미지 도구·외부 폰트 파일은 사용하지 않았다.
 - 보관 중인 `aws-architecture-target.xml`은 내장 도형을 참조한 초안이다. 최종 표시 이미지는 사용자가 draw.io에서 편집·확정한 `campus link-architecture.png`이며 초안 XML과 구분한다. AWS 아이콘을 프로젝트 자체의 상표나 로고로 사용하지 않는다.
+
+## Terraform·배포·정적 검사 구성요소
+
+이슈 #7, 2026-12-11 기준. 도구는 로컬 `.local/`과 CI에서만 설치하며 앱 의존성은 추가하지 않았다.
+
+| 구성요소 | 고정 버전 | 라이선스·공식 출처 |
+| --- | --- | --- |
+| Terraform CLI | 1.17.2 | BUSL-1.1, [HashiCorp](https://github.com/hashicorp/terraform) |
+| AWS Provider | 6.25.0 | MPL-2.0, [고정 릴리스](https://github.com/hashicorp/terraform-provider-aws/releases/tag/v6.25.0). 공식 Registry 설치 체크섬은 두 `.terraform.lock.hcl`에 기록 |
+| Checkov | 3.4.14 | Apache-2.0, [PyPI](https://pypi.org/project/checkov/3.4.14/) |
+| bc-python-hcl2 | 0.4.5 | MIT, [PyPI](https://pypi.org/project/bc-python-hcl2/0.4.5/), Checkov와 같은 HCL 파서 사용 |
+| PyYAML | 6.0.3 | MIT, [PyPI](https://pypi.org/project/PyYAML/6.0.3/) |
+| ShellCheck | 0.12.0 | GPL-3.0, [공식 릴리스](https://github.com/koalaman/shellcheck/releases/tag/v0.12.0) |
+| Docker Compose CLI | 2.40.3 | Apache-2.0, [공식 릴리스](https://github.com/docker/compose/releases/tag/v2.40.3) |
+| setup-terraform Action | 3.1.2 | MPL-2.0, [HashiCorp](https://github.com/hashicorp/setup-terraform). workflow에 commit SHA 고정 |
+| setup-python Action | v6 고정 SHA | MIT, [Actions](https://github.com/actions/setup-python). workflow의 SHA와 Python 3.13.3 사용 |
+
+Checkov의 전이 HCL 파서는 패키지 의존성으로 설치된다. 인프라 계약 검사는 Checkov HCL 객체 표현을 고려하며 Terraform의 실제 Provider 스키마 검사를 함께 실행한다.
+ShellCheck Linux/Windows 배포 파일과 Compose Linux 플러그인의 공식 asset SHA-256을 확인했다. CI·User Data 설치 코드에 Linux 체크섬을 고정했다.
+AL2023의 Docker·AWS CLI·SSM·CloudWatch Agent·Python·jq 등 운영 패키지는 고정 AMI의 repository snapshot에서 설치하는 코드이며 실제 EC2에서의 설치 버전·호환성은 배포 전에 확인한다.
+
+- [S3 backend·잠금·권한](https://developer.hashicorp.com/terraform/language/backend/s3)
+- [ASG의 CMK EBS 키 정책](https://docs.aws.amazon.com/autoscaling/ec2/userguide/key-policy-requirements-EBS-encryption.html)
+- [AWS CLI IAM Identity Center 로그인](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html)
+- [Compose 서비스·env_file](https://docs.docker.com/reference/compose-file/services/)
+- [공식 RDS CA 번들](https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem)
+
+Terraform·IAM 정책·배포 스크립트는 본 프로젝트의 P0~P4 설계에 맞춰 작성했다. 외부 완성 Terraform 모듈을 복사하거나 원격 모듈로 도입하지 않았다.

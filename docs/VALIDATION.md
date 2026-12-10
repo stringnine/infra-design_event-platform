@@ -301,8 +301,8 @@ PDF·Markdown·코드·정제한 증빙을 제출 ZIP에 넣고 no-push/·.git/�
 | --- | --- |
 | 앱·로컬 연동 검증 | 기존 evidence 기록 있음 |
 | 인프라 아키텍처·목표·실험 계획 | 이번 문서 초안 작성 |
-| Terraform·User Data·AWS Compose·정적 검사 CI | 미구현 |
-| GHCR 이미지 게시·AWS 배포·운영 지표 연결 | 미구현 |
+| Terraform·User Data·AWS Compose·정적 검사 CI | 이슈 #7 코드 작성·로컬 정적 검사. 실행·예외·한계는 INFRASTRUCTURE.md 참조 |
+| GHCR 이미지 게시·AWS 배포·운영 지표 연결 | 미실행. 인프라 지표·로그 연결 코드 준비, 앱 메트릭 내보내기는 후속 |
 | AWS 부하·장애·복구·비용 실측 | 미실행 |
 | destroy 후 재생성·최종 삭제 | 미실행 |
 | AWS 아이콘 그림 | 사용자 최종 PNG·초안 XML 보관, README·설계 문서 참조 연결 |

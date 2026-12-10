@@ -3,7 +3,8 @@
 관련 이슈: [#5](https://github.com/stringnine/infra-design_event-platform/issues/5). 작성 기준: 2026-12-09.
 
 이 문서는 사용자와 합의한 목표 설계다. 현재 구현·검증된 것은 프론트·백엔드 MVP와 로컬 컨테이너 환경이다.
-Terraform, AWS 자원, 이미지 게시·배포, AWS 성능·장애·복구 실험은 아직 구현하거나 실행하지 않았다.
+Terraform·AWS 실행 설정·정적 검사 코드는 [INFRASTRUCTURE.md](INFRASTRUCTURE.md)에 구현 상태를 기록한다.
+AWS 자원, 실제 plan·이미지 게시·배포, AWS 성능·장애·복구 실험은 아직 실행하지 않았다.
 아래 그림과 프로필을 현재 배포 상태 또는 성능 달성 증거로 사용하지 않는다.
 
 - 요구사항·수치의 정의: [REQUIREMENTS.md](REQUIREMENTS.md)
@@ -146,7 +147,7 @@ PostgreSQL·Valkey 서버는 EC2 컨테이너가 아닌 RDS·ElastiCache 사용
 ```
 
 현재 로컬 Compose의 PostgreSQL 컨테이너·local 프로필·seed를 AWS에 그대로 복사하지 않는다.
-AWS용 Compose·User Data는 후속 구현하며 DB·캐시 엔드포인트와 prod 설정을 주입한다.
+AWS용 Compose·User Data는 이슈 #7에서 작성했으며 DB·캐시 엔드포인트와 prod 설정을 주입한다. 실제 기동은 미검증이다.
 검증용 데이터는 별도 승인된 준비 절차로 생성하고 실제 개인정보를 사용하지 않는다.
 
 처음부터 Launch Template·ASG를 사용하되 기준 프로필은 1대로 고정한다.
@@ -210,7 +211,7 @@ sequenceDiagram
 
 현재 Nginx `/healthz`는 자체 UP 응답이며 Spring Boot의 정상 여부를 확인하지 않는다.
 AWS 배포용 ALB 체크는 Nginx를 거쳐 backend의 `/actuator/health/liveness`를 확인하는 경로로 별도 연결해야 한다.
-이 연결은 아직 구현하지 않았다. Nginx만 살아 있고 backend가 중단된 경우를 반드시 검사한다.
+이 연결은 `config/nginx/aws.conf`의 `/healthz/alb`에 구현했다. 실제 중단·정상 판정 전환은 AWS에서 추가 검사한다.
 
 공유 DB·캐시 장애는 별도 지표·실제 API로 감시한다. 공유 데이터 장애로 모든 EC2가 반복 교체되는 구성을 피한다.
 readiness의 현재 구성도 DB·캐시 전체 검사가 아니므로 용도를 바꾸면 그룹 설정을 명시적으로 변경·검증한다.
@@ -241,7 +242,7 @@ P3→P4는 여러 자원이 바뀌므로 한 가지 변경의 성능 효과로 �
 
 ## 9. 운영·배포·Terraform 경계
 
-배포 흐름은 다음을 목표로 하며 이미지 게시·AWS용 배포·Terraform CI는 후속 구현이다.
+배포 흐름은 다음을 목표로 한다. Terraform·AWS용 실행 코드·정적 검사 CI는 이슈 #7에서 작성했으며 실제 이미지 게시·AWS 배포는 후속 실행이다.
 
 ```mermaid
 flowchart LR

@@ -1,0 +1,29 @@
+# 전부 비민감 예시이며 실제 계정·지원 사양·예산 확인 후 교체해야 한다.
+account_id                = "123456789012"
+availability_zones        = ["ap-northeast-2a", "ap-northeast-2c"]
+ami_id                    = "ami-00000000000000000" # 실제 AL2023 x86_64 AMI로 교체
+db_engine_version         = "17.11"                 # 서울 지원 버전 확인 후 교체
+instance_type             = "t3.small"              # 후보 사양
+db_instance_class         = "db.t4g.micro"          # 후보 사양
+cache_node_type           = "cache.t4g.micro"       # Valkey 엔진·노드 지원 확인
+app_secret_arn            = "arn:aws:secretsmanager:ap-northeast-2:123456789012:secret:replace-app-secret-XXXXXX"
+data_kms_key_arn           = "arn:aws:kms:ap-northeast-2:123456789012:key/00000000-0000-0000-0000-000000000000"
+autoscaling_service_role_arn = "arn:aws:iam::123456789012:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling"
+bundle_key                = "releases/0000000000000000000000000000000000000000/bundle.tar.gz"
+bundle_sha256             = "0000000000000000000000000000000000000000000000000000000000000000"
+final_snapshot_identifier = "campus-link-lab-final-replace-before-delete"
+provision_only            = true
+deletion_protection       = true
+
+# 기본은 HTTPS. 같은 리전의 검증 완료 ACM 인증서와 일치하는 DNS 이름 필요.
+certificate_arn       = "arn:aws:acm:ap-northeast-2:123456789012:certificate/00000000-0000-0000-0000-000000000000"
+domain_name           = "events.example.com"
+allowed_ingress_cidrs = ["0.0.0.0/0"]
+
+# HTTP만 사용하는 가상 자료 시연을 명시적으로 선택할 때 위 TLS 값을 null로 변경하고,
+# allow_http_demo=true와 실제 운영자 공인 IP /32를 입력. 실제 계정·개인정보 사용 금지.
+# allow_http_demo      = true
+# allowed_ingress_cidrs = ["198.51.100.10/32"]
+
+# cache_auth_token은 파일에 쓰지 않는다. P2-P4에서 보호된 환경 변수로 전달하며
+# 앱 시크릿의 REDIS_PASSWORD와 동일해야 한다. State에는 포함되므로 접근 제한 필수.

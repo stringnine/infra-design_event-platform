@@ -22,6 +22,10 @@ no-push
 **/node_modules
 **/dist
 terraform
+infra
+**/.terraform
+**/*.tfvars.json
+**/*.backend.hcl
 evidence
 docs
 scenarios

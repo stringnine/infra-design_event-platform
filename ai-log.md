@@ -167,3 +167,35 @@
 - 현재 보관 파일과 맞도록 검증 상태 표와 아이콘 출처 설명을 보완했다. 기존 이슈 본문·체크리스트·상태는 수정하지 않았다.
 - 앱·실행 설정·워크플로 변경이 없어 로컬 Gradle·pnpm·컨테이너 검사를 반복하지 않았다. 원격 앱 CI는 PR 생성 후 실제 실행 결과로 확인하며 AWS 실험·Terraform 구현·머지는 이번 요청에 포함하지 않는다.
 - 스테이징 검사 보완: 미추적 XML 끝의 공백·빈 줄이 `git diff --cached --check`에서 발견돼 제거했다. 기존 `git diff --check`만으로는 미추적 파일을 검사하지 못한 부분이며, XML 그래프 불변 확인 후 스테이징 검사를 다시 수행했다.
+
+## 2026-12-11 — Terraform·AWS 배포 기반 구현과 정적 검사
+
+- 사용자 승인: 이슈 생성·워크플로에 따른 구현, 실제 AWS 자원 없이 코드·정적 검사까지만 수행. 현재 AWS 인증 정보는 불필요하며 bootstrap plan·실제 S3 backend init부터 로컬 인증이 필요함을 설명했다.
+- 기존 중복 작업이 없음을 확인하고 이슈 [#7](https://github.com/stringnine/infra-design_event-platform/issues/7)을 템플릿으로 생성했다. 담당자 stringnine·enhancement 라벨, 최신 origin/main `0763c3d`의 `feat/7-aws-terraform-deployment`에서 작업했다.
+- GitHub 연결의 쓰기 권한 403으로 gh 생성으로 전환했다. 이슈 생성 이후 본문·체크리스트·상태는 수정하지 않았다.
+- 구현: bootstrap·6개 모듈·단일 lab·P0~P4 입력 예시·Provider Lock File, AWS Compose·Nginx·User Data·런타임 시크릿·DB 초기화·배포 번들·Smoke·정적 검사 스크립트와 main 대상 인프라 CI.
+- 비밀번호는 코드·User Data·로그에 직접 넣지 않는다. 앱 시크릿은 런타임에 조회하고 RDS master 계정과 앱 역할을 분리했다. Valkey AUTH는 고정 Provider 특성상 State에 포함될 수 있음을 명시했다.
+- 설계 보완: Private DB 준비에 필요한 SSM 노드를 초기 모드에서 1대 실행하되 앱은 기동하지 않는다. 데이터 CMK·공유 ASG 역할은 lab 삭제·재생성과 분리해 bootstrap에서 보호한다.
+- 실제 정적 결과: Terraform 두 루트 validate·fmt, HCL 33개·P0~P4·배포 계약, 런타임 계약 7개, ShellCheck·Bash -n, 가상 Compose 설정 검사, actionlint 통과. Checkov 232개 통과·실패 0·명시적 예외 30·파싱 오류 0.
+- 실제 오류와 수정: PowerShell 인자 인용, Windows cp949·Checkov Python 연결, 중복 HCL namespace·객체 표현, ASG 준비 노드 0대의 SSM 경로 누락을 수정·재검증했다. 상세는 [정적 검증 기록](evidence/infra/2026-12-11-validation.md)에 기록했다.
+- 배포 안내·인증 시점·잔존 위험·정적 보안 예외·외부 출처·Git/Docker 제외를 갱신했다. 실제 앱 Java·React 코드는 변경하지 않았다.
+- 실제 AWS API·인증 파일·시크릿·기존 tfvars/State/plan에 접근하지 않았고 plan/apply/destroy·유료 호출·이미지 게시·앱 컨테이너 기동·원격 CI·커밋·푸시·PR을 수행하지 않았다. Nginx 실행 파일 검사는 Docker Engine 미기동으로 미실행이다.
+- 최종 공개 대상 70개 파일·Markdown 9개·상대 링크 49개와 추적/미추적 공백 검사 통과, Gitleaks 탐지 0건. State·실제 입력·로컬 자료 제외와 Provider Lock File 추적 가능 상태를 확인했다.
+
+## 2026-12-11 — Terraform·배포 코드 커밋·PR 전달 준비
+
+- 사용자 요청: 이슈 #7 구현의 커밋·푸시·main 대상 일반 PR 생성, CI 결과 조회·대기 없이 PR 생성 시 종료.
+- 기존 이슈·브랜치와 최신 origin/main의 동일 기준, gh 활성 계정 stringnine, 같은 브랜치의 기존 PR 없음을 확인했다.
+- Terraform·배포 실행 코드·정적 검사 CI·문서/증빙을 의미 있는 네 커밋으로 분리하고 이슈 번호를 포함한 명사형 한 줄 메시지를 적용한다.
+- 기존 정적 검사 결과와 AWS·Nginx 실행 파일 미검증 상태를 PR 템플릿에 구분해 기록한다. 코드 변경이 없어 긴 정적 검사를 반복하지 않고 공개 대상·공백·커밋 시크릿 검사를 수행한다.
+- AWS 인증·API·plan/apply/destroy·이미지 게시·실제 배포·머지는 요청 범위 밖이며, 기존 이슈와 생성 이후 PR을 자동 수정하지 않는다.
+- 커밋 직전 스테이징 검사에서 bootstrap 파일 끝의 추가 빈 줄을 발견해 정리했다. HCL 파싱 결과 불변과 Terraform fmt 검사를 확인했으며 구성 의미는 변경하지 않았다.
+
+## 2026-12-11 — Windows·Linux Provider Lock 수정
+
+- 사용자 요청: 두 OS에 맞는 Lock 파일 수정·검증 후 기존 PR #8 브랜치에 커밋·푸시, CI 결과 대기 제외.
+- 실제 CI 실패 원인: Linux Provider 설치는 성공했으나 기존 Windows h1만 등록된 Lock의 readonly 초기화 이후 unpacked cache 검증 실패. 최초 Windows 검증만으로 Linux 호환성을 충분히 확인하지 못한 오류다.
+- 공식 providers lock으로 windows_amd64·linux_amd64의 서명된 패키지를 확인하고 두 루트의 동일 Lock에 Linux h1을 추가했다. Provider 버전과 CI 읽기 전용 검사는 변경하지 않았다.
+- Windows와 기존 Ubuntu WSL의 Linux Terraform 1.17.2에서 각각 bootstrap·lab의 backend 비활성 readonly init·validate를 통과했다. Linux CLI 공식 SHA-256·Lock 불변·두 파일 일치·fmt도 확인했다.
+- [검증 기록](evidence/infra/2026-12-11-validation.md)과 Lock 갱신 안내를 보완했다. AWS API·인증·plan/apply/destroy·앱 검사는 수행하지 않았다.
+- 이슈·PR 본문·체크리스트 수정 없이 기존 feat/7-aws-terraform-deployment에 추가 커밋·푸시하고 원격 CI 결과는 조회·대기하지 않는다.
