@@ -56,6 +56,12 @@ Private DB의 운영자 초기화를 위해 SSM 터널 경로가 필요하므로
 준비 완료 뒤 `provision_only=false`로 바꾸면 Launch Template 교체·ASG refresh를 통해 프로필의 앱 대수·ELB 검사로 전환한다.
 실험 중에 준비 모드를 켜서 정지시키는 용도로 사용하지 않는다.
 
+EC2 최초 기동은 서브넷·인스턴스 프로필의 존재 외에도 외부 통신 경로와 권한 준비에 의존한다.
+`network.app_subnet_ids` 출력은 인터넷·NAT 경로, 서브넷 라우팅 연결, S3 Gateway Endpoint가 준비된 뒤 소비하도록 연결한다.
+`security.app_security_group_id` 출력은 HTTPS 송신 규칙을, `security.instance_profile_name` 출력은 앱 런타임 정책과 SSM 정책 연결을 기다린다.
+이 출력들을 사용하는 Launch Template·ASG가 준비 완료 순서를 따르며, 전체 모듈에 대한 광범위한 `depends_on`은 추가하지 않는다.
+이는 Terraform 생성 순서 보장이다. 패키지 설치·IAM 권한 전파·SSM 등록·앱 정상 기동은 실제 적용 뒤 별도로 확인한다.
+
 ASG의 desired capacity는 자동 확장 중 Terraform이 덮어쓰지 않도록 ignore_changes 처리했다.
 프로필 변경은 min/max를 변경하며 범위 안의 현재 desired는 유지한다. P3/P4 반복 비교 전에 기본 2대로 되돌릴 때는 승인된 운영 명령으로 desired를 명시적으로 조정하고 기록한다.
 요청량 확장의 목표값은 **대상당 분당 요청 수**이며 RPS가 아니다. 기본 CPU 60%와 요청 목표 300/분은 측정 후 검토할 초안이다.
@@ -111,7 +117,7 @@ State와 데이터 CMK를 분리하고 둘 다 bootstrap에서 보존해 lab 재
 
 ```powershell
 terraform '-chdir=infra/terraform/environments/lab' init -backend-config=../../../../.local/lab.backend.hcl
-terraform '-chdir=infra/terraform/environments/lab' plan -var-file=../../../../.local/lab.tfvars -var-file=profiles/p0.tfvars.example -out=../../../../.local/lab.tfplan
+terraform '-chdir=infra/terraform/environments/lab' plan -var-file=../../../../.local/lab.tfvars -var-file=../../../../.local/lab.deployment.tfvars -out=../../../../.local/lab.tfplan
 # 사용자 검토·승인 후에만 해당 plan apply
 terraform '-chdir=infra/terraform/environments/lab' apply ../../../../.local/lab.tfplan
 ```
@@ -119,6 +125,9 @@ terraform '-chdir=infra/terraform/environments/lab' apply ../../../../.local/lab
 S3 backend의 State·`.tflock` 경로에 필요한 ListBucket/GetObject/PutObject와 잠금 파일 DeleteObject, State CMK 권한을 운영자에게 제한적으로 부여한다.
 권한을 통과시키려고 AdministratorAccess를 앱 역할에 붙이지 않는다.
 실제 State·plan JSON을 출력·커밋·CI artifact로 올리지 않는다. `sensitive` 표시 자체가 State에서 비밀값을 없애지는 않는다.
+
+위 plan 예시는 기본 사양·접근 제한을 `.local/lab.tfvars`, 시크릿 ARN·번들 키·SHA-256을 `.local/lab.deployment.tfvars`에 분리한 로컬 준비 흐름이다.
+기동 순서 등 코드를 수정하면 기존 saved plan을 적용하지 않고, 두 입력 파일로 새 이름의 plan을 생성해 다시 검토한다.
 
 ## 7. 앱 시크릿·DB 초기화
 
