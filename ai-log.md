@@ -199,3 +199,23 @@
 - Windows와 기존 Ubuntu WSL의 Linux Terraform 1.17.2에서 각각 bootstrap·lab의 backend 비활성 readonly init·validate를 통과했다. Linux CLI 공식 SHA-256·Lock 불변·두 파일 일치·fmt도 확인했다.
 - [검증 기록](evidence/infra/2026-12-11-validation.md)과 Lock 갱신 안내를 보완했다. AWS API·인증·plan/apply/destroy·앱 검사는 수행하지 않았다.
 - 이슈·PR 본문·체크리스트 수정 없이 기존 feat/7-aws-terraform-deployment에 추가 커밋·푸시하고 원격 CI 결과는 조회·대기하지 않는다.
+
+## 2026-12-11 — Private EC2 기동 순서 의존성 보강
+
+- 사용자 요청: 워크플로에 따른 기동 의존성 수정·정적 검사와 새 plan 생성 명령 안내. 실제 apply는 미승인 상태로 유지했다.
+- 같은 작업의 기존 이슈가 없음을 확인하고 템플릿으로 [#9](https://github.com/stringnine/infra-design_event-platform/issues/9)를 생성했다. gh 활성 계정 stringnine·bug 라벨을 지정하고 최신 origin/main `7629684`에서 `fix/9-private-ec2-startup-dependencies`로 분기했다. GitHub 연결 도구의 생성 권한 403은 gh로 전환해 해결했으며 생성 후 이슈는 수정하지 않았다.
+- 초기 구현의 누락: 서브넷·인스턴스 프로필 참조만으로는 NAT 경로·HTTPS 송신 규칙·IAM 정책 연결의 완료를 보장하지 못했다. 기존 정적 통과가 실제 부팅 순서까지 검증한 것은 아니었다.
+- `network.app_subnet_ids`는 인터넷·NAT 경로, 서브넷 라우팅 연결, S3 Gateway Endpoint를 기다리도록 보강했다. `security.app_security_group_id`는 HTTPS 송신 규칙을, `security.instance_profile_name`은 앱 정책과 SSM 권한 연결을 기다리도록 보강했다.
+- 전체 모듈에 광범위한 depends_on을 추가하지 않고 기존 Launch Template·ASG의 출력 참조를 통해 생성 순서를 전달했다. 자원 종류·사양·프로필·앱 코드·이미지·번들 구성은 변경하지 않았다.
+- 실제 검사: Terraform fmt와 두 루트의 별도 TF_DATA_DIR·backend 비활성·readonly init/validate, HCL 33개·P0~P4·배포 계약, 런타임 계약 7개, ShellCheck 모두 통과. Checkov 232개 통과·실패 0개·기존 명시적 예외 30개 유지. 실행 로그는 Git 제외 경로 `.local/startup-static-checks.log`에 보관했다.
+- 공개 변경분의 Gitleaks 탐지 0건과 `git diff --check` 통과를 확인했다. 검사 로그·보고서·새 plan 경로의 Git 제외도 확인했다.
+- 운영자 안내에 기본 입력·배포 참조 입력의 두 파일 사용과 코드 수정 후 saved plan 재생성 원칙을 반영했다. Terraform 출력 의존성의 공식 출처를 THIRD_PARTY.md에 기록했다.
+- 실제 AWS API·인증 파일·시크릿·State·기존 실제 tfvars/plan 접근과 plan/apply/destroy는 수행하지 않았다. 앱·컨테이너 실행 검사·원격 CI·커밋·푸시·PR 생성은 수행하지 않았다. 기존 로컬 입력·plan과 사용자 이미지 `docs/images/local-lab-plan.png`는 보존했다.
+
+## 2026-12-11 — 기동 순서 보강 커밋·PR 전달 준비
+
+- 사용자 요청: 이슈 #9 수정의 커밋·푸시·main 대상 일반 PR 생성. 원격 CI 조회·대기, 머지와 실제 apply는 제외했다.
+- 운영자가 생성한 새 saved plan을 오프라인으로 검토해 79개 생성·변경 0개·삭제 0개, P0 준비 모드, 보강한 출력 의존성 3곳의 반영을 확인했다. 비밀값과 plan 원문은 출력하지 않았다.
+- 검증 완료 후 코드 변경이 없어 기존 Terraform 두 루트 정적 검사·계약 검사 7개·Checkov 232개 통과 결과를 사용하고, 커밋 전 공백·변경분 시크릿 검사를 수행한다.
+- Terraform 수정과 문서·출처·AI 기록을 별도 커밋으로 구성하고 이슈 번호를 포함한 명사형 한 줄 메시지를 사용한다. 실제 입력·State·plan·로그와 사용자 미추적 이미지는 공개 변경에서 제외한다.
+- PR 템플릿의 전체 섹션·체크리스트를 유지하고 실제 검증 결과와 미실행 항목을 구분한다. 필수 CI 확인은 미완료로 표시하고 담당자 stringnine·bug 라벨을 초기 생성 시 지정한다. 기존 이슈는 수정하지 않으며 PR 생성 완료 후 종료한다.

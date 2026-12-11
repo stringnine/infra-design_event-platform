@@ -136,6 +136,7 @@ ShellCheck Linux/Windows 배포 파일과 Compose Linux 플러그인의 공식 a
 AL2023의 Docker·AWS CLI·SSM·CloudWatch Agent·Python·jq 등 운영 패키지는 고정 AMI의 repository snapshot에서 설치하는 코드이며 실제 EC2에서의 설치 버전·호환성은 배포 전에 확인한다.
 
 - [S3 backend·잠금·권한](https://developer.hashicorp.com/terraform/language/backend/s3)
+- [Terraform 출력 의존성과 숨은 기동 의존성](https://developer.hashicorp.com/terraform/language/meta-arguments/depends_on): 네트워크 경로·IAM 정책·송신 규칙이 준비된 출력만 EC2가 소비하도록 연결하는 근거. 프로젝트 모듈에 맞게 직접 작성했으며 외부 모듈 코드 복사 없음.
 - [ASG의 CMK EBS 키 정책](https://docs.aws.amazon.com/autoscaling/ec2/userguide/key-policy-requirements-EBS-encryption.html)
 - [AWS CLI IAM Identity Center 로그인](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html)
 - [Compose 서비스·env_file](https://docs.docker.com/reference/compose-file/services/)
