@@ -129,6 +129,11 @@ S3 backend의 State·`.tflock` 경로에 필요한 ListBucket/GetObject/PutObjec
 위 plan 예시는 기본 사양·접근 제한을 `.local/lab.tfvars`, 시크릿 ARN·번들 키·SHA-256을 `.local/lab.deployment.tfvars`에 분리한 로컬 준비 흐름이다.
 기동 순서 등 코드를 수정하면 기존 saved plan을 적용하지 않고, 두 입력 파일로 새 이름의 plan을 생성해 다시 검토한다.
 
+DB 초기화·번들 업로드를 마친 뒤 앱 모드 전환은 `provision_only=false`만 담은 `.local/lab.app-mode.tfvars`를 마지막 `-var-file`로 추가해 plan을 생성한다.
+기본 준비 입력을 보존하는 override 방식이므로 이후 앱 모드 plan에도 이 파일을 함께 사용한다. 적용 전에 기존 데이터 자원의 생성·교체·삭제와 앱 전환 외의 설정 변경을 검토한다.
+lab의 artifact·audit 버킷은 `blocked_encryption_types=["SSE-C"]`를 명시해 AWS가 적용한 고객 제공 키 암호화 차단을 유지한다. artifact는 기존 SSE-KMS·Bucket Key 활성화, audit는 ALB 로그용 SSE-S3·Bucket Key 비활성화를 유지한다.
+`rds.force_ssl=1`은 기존 `apply_method=pending-reboot`를 명시해 앱 전환 시 적용 방식만 바뀌는 차이를 방지한다. 이 설정 명시만으로 DB 재부팅 명령을 실행하지 않는다.
+
 ## 7. 앱 시크릿·DB 초기화
 
 앱 시크릿은 운영자가 별도 승인된 절차로 Secrets Manager에 준비한다. Terraform은 값이 아닌 **기존 시크릿 ARN**만 참조한다.
@@ -153,6 +158,9 @@ python scripts/deploy/initialize_database.py --db-host <RDS-host> --master-secre
 
 연결 시 `PGHOST`는 실제 RDS 이름으로 유지하고 `PGHOSTADDR`만 터널 주소로 지정해 `verify-full` 검증을 유지한다.
 초기화 스크립트는 비밀번호를 인자·stdout에 쓰지 않고 전용 역할·public schema의 CREATE/USAGE만 준비한다. 앱 Flyway가 그 역할로 테이블을 생성한다.
+RDS의 관리자 역할은 PostgreSQL SUPERUSER가 아니므로 `ALTER ROLE`로 SUPERUSER·REPLICATION 속성을 변경하지 않는다.
+새 역할은 안전한 기본 속성으로 생성하고 기존 역할의 SUPERUSER·CREATEDB·CREATEROLE·REPLICATION·BYPASSRLS 속성을 검사한다. 높은 권한이 있으면 트랜잭션을 중단하며, 정상 역할에 대해서만 로그인·비밀번호·필요한 접근 권한을 설정한다.
+실패 시 `DB_INIT_ERROR`에 초기화 단계·고정된 오류 종류·SQLSTATE만 표시한다. DB가 반환한 원문·SQL·비밀번호·호스트명은 출력하지 않는다.
 DB Statement logging은 비밀번호·요청 내용을 남기지 않도록 설정한다. 운영자 단말·psql 환경·RDS 로깅 정책도 실제 적용 전에 검토한다.
 prod seed는 항상 비활성화한다. 시연용 관리자는 가상 사용자 가입 후 운영자가 해당 계정만 검토·승격하는 별도 자료 준비 절차로 만든다.
 

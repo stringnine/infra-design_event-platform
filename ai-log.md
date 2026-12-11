@@ -219,3 +219,31 @@
 - 검증 완료 후 코드 변경이 없어 기존 Terraform 두 루트 정적 검사·계약 검사 7개·Checkov 232개 통과 결과를 사용하고, 커밋 전 공백·변경분 시크릿 검사를 수행한다.
 - Terraform 수정과 문서·출처·AI 기록을 별도 커밋으로 구성하고 이슈 번호를 포함한 명사형 한 줄 메시지를 사용한다. 실제 입력·State·plan·로그와 사용자 미추적 이미지는 공개 변경에서 제외한다.
 - PR 템플릿의 전체 섹션·체크리스트를 유지하고 실제 검증 결과와 미실행 항목을 구분한다. 필수 CI 확인은 미완료로 표시하고 담당자 stringnine·bug 라벨을 초기 생성 시 지정한다. 기존 이슈는 수정하지 않으며 PR 생성 완료 후 종료한다.
+
+## 2026-12-11 — RDS 앱 역할 초기화 권한 오류 수정
+
+- 사용자 제보: 로컬 준비 도우미의 init-db가 포괄적인 진단 숨김 메시지로 반복 실패. 실제 RDS 초기화의 원인을 표시하지 못한 도우미 설계 오류도 함께 확인했다.
+- 중복 이슈 없음과 gh 활성 계정 stringnine·최신 main `9d2eb28`을 확인하고 템플릿으로 [#11](https://github.com/stringnine/infra-design_event-platform/issues/11)을 생성했다. bug 라벨·담당자 stringnine, 작업 브랜치 `fix/11-rds-app-role-initialization`을 사용했다.
+- 읽기 전용 진단: 설치된 psql 17.12, SSM 터널, TLS DB 접속 정상. RDS 관리자는 CREATEROLE 보유·PostgreSQL SUPERUSER 미보유, event_app 역할은 아직 미생성 상태였다. 마스터 시크릿은 연결 프로세스 메모리에서만 사용했고 값·주소·원문은 출력하거나 파일에 저장하지 않았다.
+- 원인: 기존 ALTER ROLE에서 NOSUPERUSER·NOREPLICATION 등 관리자에게 허용되지 않은 속성 변경을 요청했다. 새 역할의 안전한 기본값과 기존 역할의 권한 속성 검사를 사용하고, 로그인·비밀번호·필요한 접근 권한만 설정하도록 수정했다. 높은 권한이 있는 기존 역할은 변경 없이 거부한다.
+- 오류 진단은 초기화 단계·고정 오류 종류·SQLSTATE만 반환하도록 수정했다. 로컬 도우미도 이 진단 표식만 전달하며 SQL·비밀번호·호스트명이 담긴 원문은 출력하지 않는다.
+- 실제 검증: 단위·보안 회귀 11개, HCL 33개·프로필·배포 정적 계약, Python 문법 검사 통과. 기존 로컬 PostgreSQL 17.11 이미지의 네트워크·호스트 포트·영구 볼륨 없는 임시 DB에서 비-superuser CREATEROLE 관리자를 만들어 기존 SQL의 42501 오류 재현, 수정 SQL의 생성·재실행·권한 검사와 높은 권한 역할 거부를 확인했다. 생성한 테스트 컨테이너만 식별해 제거했다.
+- 실제 RDS 17.12에는 읽기 전용 조회만 수행했으며 수정 후 초기화 재실행은 운영자 확인 대상으로 남겼다. Terraform·앱 이미지·배포 번들 변경, S3 업로드·apply·커밋·푸시·PR·원격 CI 확인은 수행하지 않았다. 기존 시크릿·입력·터널 설정·사용자 이미지는 보존했다.
+
+## 2026-12-11 — 앱 전환 plan의 S3·DB 설정 차이 보완
+
+- 사용자 요청: S3 SSE-C 차단 유지·rds.force_ssl 적용 방식 수정, 정적 검사 후 새 앱 모드 plan 명령 안내. 사용자의 명시적 지시에 따라 기존 `fix/11-rds-app-role-initialization` 브랜치를 유지했다.
+- 중복 작업 없음과 gh 활성 계정을 확인하고 템플릿으로 [#12](https://github.com/stringnine/infra-design_event-platform/issues/12)를 생성했다. 담당자 stringnine·bug 라벨을 지정했으며 기존 #11 초기화 수정과 사용자 파일은 보존했다. 같은 브랜치에서 추가 이슈를 진행하는 것은 이번 사용자 지시에 따른 예외다.
+- 운영자 후속 실행의 로컬 기록에서 DB 초기화 exit 0·verify-full TLS, S3 업로드·SHA-256·KMS 검증 성공을 확인했다. 실제 비밀값은 출력하지 않았다.
+- 초기 구현의 누락: S3의 SSE-C 기본 차단과 DB 파라미터 적용 방식을 명시하지 않아 앱 모드 plan에 전환과 무관한 변경이 포함됐다. 기존 정적 통과만으로 서비스가 반환한 기본값 차이를 발견하지 못했으며, 0개 생성·6개 변경·0개 삭제의 saved plan을 오프라인 검토해 확인했다.
+- lab artifact·audit의 blocked_encryption_types를 SSE-C로 명시했다. artifact SSE-KMS·Bucket Key 활성화와 audit SSE-S3·Bucket Key 비활성 상태를 유지하고, rds.force_ssl 값 1의 apply_method를 기존 pending-reboot로 명시했다.
+- 실제 정적 결과: Terraform fmt·bootstrap/lab의 별도 TF_DATA_DIR·backend 비활성 readonly init/validate, HCL 33개·P0~P4·배포 계약, 회귀 11개·ShellCheck 통과. Checkov 232개 통과·실패 0개·기존 예외 30개 유지. 로그는 Git 제외 경로 `.local/app-mode-settings-static-checks.log`에 보관했다.
+- 배포 안내와 공식 출처를 보완했다. 새 plan은 기존 계획을 보존하는 별도 이름으로 운영자가 생성·검토하도록 안내한다. 이번 수정에서 실제 AWS API·State·실제 tfvars·시크릿 접근, plan/apply·DB 재부팅·앱 배포·커밋·푸시·PR·원격 CI 확인은 수행하지 않았다.
+
+## 2026-12-11 — 앱 초기화·전환 설정 수정 커밋·PR 전달 준비
+
+- 사용자 요청: 현재 브랜치에서 #11·#12 변경의 커밋·푸시·main 대상 일반 PR 생성. CI 결과 조회·대기, 머지와 실제 apply는 제외했다.
+- 새 앱 모드 saved plan의 오프라인 검토에서 0개 생성·3개 변경·0개 삭제, Launch Template·ASG·정상 대상 수 경보만 변경되는 것을 확인했다. S3 SSE-C 차단·DB 파라미터 적용 방식과 데이터 자원 유지, 번들·시크릿 참조 일치도 확인했으며 원문·비밀값은 출력하지 않았다.
+- 검증 이후 코드 변경이 없어 기존 정적 검사·회귀 11개·격리 PostgreSQL 검증 결과를 사용한다. 커밋 전 공개 변경분·신규 테스트의 시크릿 검사와 스테이징 공백 검사를 수행한다.
+- 초기화 코드·회귀 검사는 #11, Terraform 설정은 #12의 별도 커밋으로 구성하고 공통 문서·출처·AI 기록을 추가 커밋으로 분리한다. 사용자 미추적 이미지와 실제 입력·State·plan·로컬 도우미·검사 로그는 제외한다.
+- PR 템플릿 전체 섹션·체크리스트를 유지하고 두 이슈를 연결한다. 담당자 stringnine·bug 라벨을 초기 생성 시 지정하고 필수 CI 확인은 미완료로 남긴다. 기존 이슈와 생성 후 PR은 자동 수정하지 않으며 생성 완료 후 종료한다.
