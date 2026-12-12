@@ -85,11 +85,6 @@ actionlint는 공식 릴리스 체크섬을 대조해 .local에 보관하며 Git
 - Node·Nginx 컨테이너 태그는 docker-library/official-images의 현재 등록 태그를 확인했다. 실제 배포 이미지의 전체 OS·전이 의존성 고지는 제출 단계에서 확인한다.
 
 ## AWS 설계·검증 계획 참고
-
-2026-12-09 설계 문서의 기술 근거다. 앱에 새로운 라이브러리는 도입하지 않았다.
-Terraform·AWS Provider·Checkov·k6의 도입 버전과 라이선스는 실제 구현 때 고정·확인한다.
-Mermaid 구성도는 직접 작성한 검토용 코드다. 초안 XML과 사용자 최종 PNG의 아이콘 출처는 아래에 기록하며 최종 보고서 PDF는 후속 작업이다.
-
 - [ALB 서브넷·대상·분산](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html)
 - [NAT Gateway의 AZ 장애 범위](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html)
 - [RDS Multi-AZ DB instance](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html)
@@ -104,16 +99,6 @@ Mermaid 구성도는 직접 작성한 검토용 코드다. 초안 XML과 사용�
 - [k6 누락 iteration](https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/dropped-iterations/)
 - [k6 기대 응답·실패 집계](https://grafana.com/docs/k6/latest/javascript-api/k6-http/set-response-callback/)
 
-## AWS 아키텍처 그림
-
-2026-12-09 작성. [그림 원본·사용 방법](docs/images/README.md).
-
-- [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/): 아키텍처 문서·다이어그램에 사용하는 AWS 서비스 아이콘의 공식 출처·사용 안내. AWS 상표·아이콘은 AWS에 귀속된다.
-- [draw.io AWS4 라이브러리](https://github.com/jgraph/drawio/blob/dev/src/main/webapp/js/diagramly/sidebar/Sidebar-AWS4.js), [AWS4 추가 도형](https://github.com/jgraph/drawio/blob/dev/src/main/webapp/js/diagramly/sidebar/Sidebar-AWS4b.js): 서비스 도형 이름·색상 확인. `mxgraph.aws4` 내장 도형을 참조했으며 라이브러리 구현 코드를 프로젝트에 복사하지 않았다.
-- [draw.io 다이어그램 생성 형식](https://www.drawio.com/docs/reference/diagram-generation/), [스타일 참조](https://www.drawio.com/docs/reference/diagram-generation/style-reference/), [mxfile XSD](https://www.drawio.com/mxfile.xsd): 편집 가능한 XML·도형·연결·그룹 형식과 파일 구조 검증 기준.
-- [draw.io 원본 XML 편집 안내](https://www.drawio.com/docs/manual/advanced/diagram-source-edit/), [내보내기 안내](https://www.drawio.com/docs/manual/export/): XML 붙여넣기와 PNG 내보내기 방법.
-- 자원 배치·서브넷·연결선·한국어 설명은 본 프로젝트 설계에 맞게 작성했다. GHCR 표시는 로고 파일을 가져오지 않고 텍스트 상자로 작성했다. 생성형 이미지 도구·외부 폰트 파일은 사용하지 않았다.
-- 보관 중인 `aws-architecture-target.xml`은 내장 도형을 참조한 초안이다. 최종 표시 이미지는 사용자가 draw.io에서 편집·확정한 `campus link-architecture.png`이며 초안 XML과 구분한다. AWS 아이콘을 프로젝트 자체의 상표나 로고로 사용하지 않는다.
 
 ## Terraform·배포·정적 검사 구성요소
 
@@ -172,3 +157,26 @@ Terraform·IAM 정책·배포 스크립트는 본 프로젝트의 P0~P4 설계�
 
 - [AWS target tracking](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html): ALB 대상당 분 단위 처리량 목표, 관리형 경보, 워밍업·점진적 축소·지표 누락의 동작 참고. 실행기는 해당 정책이나 관리형 경보를 수정하지 않는다.
 - run_p3_growth.py·scale-in-read.js는 기존 W1 함수를 재사용하는 프로젝트 코드이며 Python 표준 라이브러리와 기존 고정 k6만 사용한다. 대수 SVG/HTML도 외부 스크립트 없이 로컬 생성한다.
+
+## P4 즉시 적용 준비
+
+- [RDS 적용 시점](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ModifyInstance.ApplyImmediately.html), [ElastiCache ModifyReplicationGroup](https://docs.aws.amazon.com/AmazonElastiCache/latest/APIReference/API_ModifyReplicationGroup.html): 즉시 적용 시 기존 pending 수정도 포함되는 동작과 사전 PendingModifiedValues 확인의 근거. P4 plan 코드는 기존 도구 재사용과 Python 표준 라이브러리로 작성했다.
+
+## RDS 전환 실험
+
+- [RDS reboot-db-instance](https://docs.aws.amazon.com/cli/latest/reference/rds/reboot-db-instance.html), [Multi-AZ 장애 전환](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html): Multi-AZ 강제 전환, 완료 이벤트·AZ 표시 지연·DNS/재연결 동작의 근거. 실행기·읽기/쓰기 대조·HTML은 기존 프로젝트 API와 Python 표준 라이브러리·고정 k6를 재사용해 작성했다.
+
+## Valkey 전환 실험
+
+- [ElastiCache test-failover](https://docs.aws.amazon.com/cli/latest/reference/elasticache/test-failover.html): 단일 node group 전환 테스트와 완료/복구 이벤트 순서 참고. 프로젝트의 Valkey 실행기·연속성/지표 판정·HTML은 기존 API·Python 표준 라이브러리·고정 k6를 재사용해 작성했다.
+
+## PITR 복구 준비
+
+- [RDS RestoreDBInstanceToPointInTime](https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_RestoreDBInstanceToPointInTime.html), [Terraform aws_db_instance](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance.html): 별도 식별자와 고정 시점으로 복원하는 설정 참고. 복구용 Terraform과 표식/plan 실행기는 기존 프로젝트 모듈·Python 표준 라이브러리로 작성했다.
+- [AL2023 PostgreSQL 17 패키지](https://docs.aws.amazon.com/linux/al2023/release-notes/new-AL2023.6-AL2023.7.html): 고정 AMI의 AL2023 저장소에서 postgresql17 클라이언트를 설치하는 근거. SQL 감사는 기존 앱 계정과 verify-full TLS로 실행하며 새 DB 서버 패키지를 EC2에 설치하지 않는다.
+- [AWS CLI 출력 인코딩](https://docs.aws.amazon.com/cli/latest/topic/config-vars.html): Windows 로케일과 Python JSON 디코딩 간 불일치를 막기 위한 `AWS_CLI_OUTPUT_ENCODING=UTF-8` 설정 근거. 파일 입력용 `AWS_CLI_FILE_ENCODING`과 구분한다.
+
+## 보고서와 예상 비용
+
+- 월 비용은 AWS의 서울 리전 공개 EC2/RDS/ElastiCache/ELB/VPC 가격 자료와 [Natiffy의 NAT 지역별 표](https://natiffy.com/nat-gateway-pricing/)를 참고했다. URL·SKU·단가·가정·제외 항목은 evidence/report/2026-12-13-cost-model.json에 기록했다. 인증된 계정의 실제 청구 내역을 조회한 값은 아니다.
+- Markdown 3.11.4(BSD-3-Clause), Playwright 1.58.0(Apache-2.0)와 설치된 Chrome의 오프라인 headless 출력으로 동일 Markdown의 PDF를 작성했다. 새 앱/인프라 라이브러리는 도입하지 않았다. PDF 검토에는 기존 pypdf·pypdfium2 5.4.0과 시스템 맑은 고딕을 사용했다.

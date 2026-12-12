@@ -1,5 +1,9 @@
 # AWS 아키텍처 그림 원본
 
+## 실험 결과 이미지
+
+P0~P4의 최소 촬영 목록·KST 시간대·HTML 링크는 [캡처 안내](../CAPTURE_GUIDE.md)를 따른다. 실험 사진은 이 폴더에 `exp-{번호}-{프로필}-{실험}-{종류}.png`로 저장한다. 기본 목록은 HTML 7장·CloudWatch 3장이다. 사진은 사용자가 촬영하며, 실제 파일 확인 후 보고서에서 상대 경로로 사용한다.
+
 [아키텍처 문서](../ARCHITECTURE.md)의 최종 사용 이미지는 사용자가 확정한 `campus link-architecture.png`다.
 기존 `aws-architecture-target.xml`은 편집용 초안이며 최종 PNG와 동일한 원본이라고 간주하지 않는다.
 AWS에 실제 배포한 구성이나 성능·장애 실험 결과를 나타내는 그림은 아니다.

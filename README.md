@@ -4,9 +4,9 @@
 
 - GitHub: https://github.com/stringnine/infra-design_event-platform
 - 우선순위: 성능·확장 → 가용성
-- AWS 목표 리전: 서울(ap-northeast-2)
-- 현재 구현: 캠퍼스링크 프론트·백엔드 MVP와 로컬 실행·검증·컨테이너 기반
-- Terraform·AWS 배포 코드와 정적 검사 CI를 준비했다. 실제 AWS plan·배포·측정은 후속 단계다.
+- AWS 실험 리전: 서울(ap-northeast-2)
+- 현재 구현: 캠퍼스링크 MVP, Terraform 구축, P0~P4 부하·장애·확장·백업 복구 검증
+- [최종 보고서 Markdown](docs/REPORT.md) · [동일 내용 PDF](docs/REPORT.pdf) · [정제한 실험 수치](evidence/report/2026-12-13-results.json)
 
 ![AWS 목표 아키텍처](docs/images/campus%20link-architecture.png)
 
@@ -83,8 +83,8 @@ pnpm -C app/frontend dev
 - [인프라 실험 조건·판정·증빙 계획](docs/VALIDATION.md)
 - [Terraform·AWS 배포 코드·인증 준비·정적 검사 안내](docs/INFRASTRUCTURE.md)
 
-인프라 문서는 설계 단계다. AWS 구축·측정 결과는 아직 없으며, 기존 로컬 검증 기록과 구분한다.
-수치 목표 중 초기 후보·추가 제안·배포 전 확인할 값은 REQUIREMENTS.md에 상태를 표시했다.
+기존 설계 문서는 작성 당시의 목표·준비 상태를 담고 있다. 실제 AWS 구축·실험 결과와 목표 판정은 [최종 보고서](docs/REPORT.md)를 기준으로 확인한다.
+수치 목표 중 초기 후보·추가 제안은 실제 실험 결과와 구분했다.
 
 ## 검증
 

@@ -1,0 +1,99 @@
+{
+  "checked_on": "2026-12-13",
+  "region": "ap-northeast-2",
+  "currency": "USD",
+  "actual_bill": false,
+  "hours_per_month": 730,
+  "p4": {
+    "ec2_nodes": 2,
+    "db_multiaz_instances": 1,
+    "db_storage_gb": 20,
+    "cache_nodes": 2,
+    "nat_gateways": 2,
+    "alb": 1,
+    "average_lcu_assumed": 1,
+    "public_ipv4_assumed": 4
+  },
+  "sources": {
+    "ec2": {
+      "url": "https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/Asia%20Pacific%20(Seoul)/Linux/index.json",
+      "usd": 0.026,
+      "unit": "Hrs",
+      "rate_code": "PZHVQ3KFPA3RHA5V.JRTCKXETXF.6YS6EN2CT7"
+    },
+    "rds_multiaz": {
+      "sku": "EX549T3JDQKJT8ZK",
+      "usd": 0.051,
+      "unit": "Hrs",
+      "publication_date": "2026-12-11T21:59:08Z",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-northeast-2/index.json"
+    },
+    "rds_storage": {
+      "sku": "8JNR4BCWY5WZRFPB",
+      "usd": 0.262,
+      "unit": "GB-Mo",
+      "publication_date": "2026-12-11T21:59:08Z",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-northeast-2/index.json"
+    },
+    "valkey": {
+      "sku": "JWGV22RACS6825AS",
+      "usd": 0.0192,
+      "unit": "Hrs",
+      "publication_date": "2026-12-10T17:55:11Z",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonElastiCache/current/ap-northeast-2/index.json"
+    },
+    "alb": {
+      "sku": "VUV9M7PZ543S2SC9",
+      "usd": 0.0225,
+      "unit": "Hrs",
+      "publication_date": "2026-12-10T17:54:11Z",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSELB/current/ap-northeast-2/index.json"
+    },
+    "lcu": {
+      "sku": "CX4ZBV2SE6F5HJV3",
+      "usd": 0.008,
+      "unit": "LCU-Hrs",
+      "publication_date": "2026-12-10T17:54:11Z",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSELB/current/ap-northeast-2/index.json"
+    },
+    "ipv4": {
+      "sku": "ZKBHEVDXYBRCKFQ8",
+      "usd": 0.005,
+      "unit": "Hrs",
+      "publication_date": "2026-12-10T17:55:46Z",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/current/ap-northeast-2/index.json"
+    },
+    "nat": {
+      "url": "https://natiffy.com/nat-gateway-pricing/",
+      "usd": 0.059,
+      "unit": "Hrs",
+      "source_type": "Secondary regional price list; billing structure checked against https://aws.amazon.com/vpc/pricing/"
+    }
+  },
+  "excluded": [
+    "EC2 EBS",
+    "S3",
+    "CloudWatch logs and detailed metrics",
+    "KMS",
+    "Secrets Manager",
+    "extra backups",
+    "data transfer",
+    "NAT data processing",
+    "surplus CPU credits",
+    "taxes",
+    "credits or discounts"
+  ],
+  "monthly_line_items_usd": {
+    "ec2": 37.96,
+    "rds_multiaz": 37.23,
+    "rds_storage": 5.24,
+    "valkey": 28.031999999999996,
+    "nat": 86.14,
+    "alb": 16.425,
+    "lcu": 5.84,
+    "ipv4": 14.6
+  },
+  "p4_model_total_usd": 231.47,
+  "assumed_users": 3000,
+  "per_assumed_user_usd": 0.07715566666666666
+}
