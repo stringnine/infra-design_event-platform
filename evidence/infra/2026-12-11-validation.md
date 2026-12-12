@@ -31,7 +31,7 @@ $env:TF_PLUGIN_CACHE_DIR = 'C:/dev/32204459/.local/terraform-plugin-cache'
 ```
 
 Checkov는 정적 전체 정책을 실행하고 soft-fail·전역 skip-check를 사용하지 않았다.
-30건의 자원 예외는 [정책별 사유·남는 제한](../../docs/INFRASTRUCTURE.md#9-관측정적-보안-예외)에 연결한다. 예외가 있는 통과를 위험 0건으로 해석하지 않는다.
+30건의 자원 예외는 [정책별 사유·남는 제한](../../docs/INFRASTRUCTURE.md#6-정적-검사와-ci)에 연결한다. 예외가 있는 통과를 위험 0건으로 해석하지 않는다.
 
 ## 발견·수정
 

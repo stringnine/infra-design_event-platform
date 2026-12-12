@@ -8,6 +8,6 @@
 | [2026-12-13-checkov.txt](2026-12-13-checkov.txt) | 전체 Terraform의 실제 로컬 Checkov 명령·버전·통과/실패/예외·종료 코드 |
 | [2026-12-13-cost-model.json](2026-12-13-cost-model.json) | 공개 서울 단가 URL/SKU, 수량·730시간/1 LCU 등 가정, 모델 합계와 제외 항목 |
 
-원본 경로와 해시는 추적 용도이며 `.local/` 원본은 공개/제출 대상이 아니다. 판정 false와 관측 누락을 보존한다. S1의 로컬 명령 기준 회복 시간과 원격 t0 기준 시간은 구분한다. 비용 모델은 실제 청구액이 아니며 추가 사용량 비용을 포함한 최종 정산은 별도로 필요하다.
+원본 경로와 해시는 추적 용도이며 `.local/` 원본은 공개/제출 대상이 아니다. 판정 false와 관측 누락을 보존한다. S1의 로컬 명령 기준 회복 시간과 원격 t0 기준 시간은 구분한다. 비용 모델은 실제 청구액이 아니며 모델에 포함한 항목과 제외한 추가 사용량 비용을 구분한다.
 
-보고서: [Markdown](../../docs/REPORT.md) · [PDF](../../docs/REPORT.pdf). 이미지: `docs/images/exp-*.png`와 사용자 지정 아키텍처 PNG.
+보고서: [Markdown](../../docs/REPORT.md) · [PDF](../../docs/REPORT.pdf). 이미지: [evidence/images](../README.md)의 실험 PNG와 사용자 지정 아키텍처 PNG.
