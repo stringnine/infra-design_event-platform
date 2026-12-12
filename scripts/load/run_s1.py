@@ -41,6 +41,7 @@ def aws(connection, *arguments):
                              '--cli-connect-timeout', '3', '--cli-read-timeout', '10',
                              *arguments, '--output', 'json'], cwd=ROOT, capture_output=True,
                             env={**os.environ, 'AWS_PAGER': '', 'AWS_CLI_AUTO_PROMPT': 'off',
+                                 'AWS_CLI_OUTPUT_ENCODING': 'UTF-8',
                                  'AWS_MAX_ATTEMPTS': '1'}, timeout=15)
     lab.require(result.returncode == 0, 'aws_call_failed_private_diagnostics_suppressed')
     return json.loads(result.stdout.decode('utf-8-sig'))

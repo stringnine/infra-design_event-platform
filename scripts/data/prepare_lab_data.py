@@ -55,7 +55,8 @@ def execute(arguments, *, env=None, input_text=None):
 
 def aws(region, *arguments):
     return json.loads(execute(['aws', '--region', region, '--no-cli-pager', *arguments, '--output', 'json'],
-                             env={**os.environ, 'AWS_PAGER': '', 'AWS_CLI_AUTO_PROMPT': 'off'}))
+                             env={**os.environ, 'AWS_PAGER': '', 'AWS_CLI_AUTO_PROMPT': 'off',
+                                  'AWS_CLI_OUTPUT_ENCODING': 'UTF-8'}))
 
 
 def current_stack():
