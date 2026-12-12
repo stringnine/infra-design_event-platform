@@ -1,7 +1,7 @@
 # 백엔드 실행·검증 안내
 
 ## 기반
-Java 21, Spring Boot 4.1.1, Gradle 9.7.1, PostgreSQL 17.11, Valkey 8.1.12다.
+Java 21, Spring Boot 4.1.1, Gradle 9.7.1, 로컬 PostgreSQL 17.11·Valkey 8.1.12다. AWS 관리형 엔진은 PostgreSQL 17.12·Valkey 8.0을 사용했다.
 Wrapper SHA-256과 의존성 Lock File을 추적한다.
 도메인별 controller/service/repository/dto/entity/code, 공통 global 구조를 사용한다.
 한마음 저장소는 구조 참고 자료이며 기능 코드는 이번 과제용으로 새로 작성했다.
@@ -42,7 +42,7 @@ docker compose --profile app --profile cache up -d --build --wait
 JWT는 HttpOnly·SameSite=Lax·/api 경로의 EVENT_ACCESS_TOKEN 쿠키로 전달한다.
 Access Token은 30분이며 서버 세션·Refresh Token·인증용 Redis는 사용하지 않는다.
 모든 인스턴스에 같은 JWT 설정·안전한 서명 키를 공급해야 한다.
-키를 AWS Secrets Manager/SSM에서 공급하는 부분은 인프라 단계에서 구현한다.
+AWS는 EC2 역할로 Secrets Manager에서 공유 키를 조회해 보호된 런타임 환경 파일로 공급한다.
 
 CSRF는 별도 HttpOnly 쿠키와 기본 BREACH 마스킹을 사용한다. 클라이언트 순서는 API.md를 따른다.
 매 JWT 요청마다 CSRF를 바꾸지 않으며, 실제 로그인·로그아웃 후에는 CSRF를 다시 조회한다.
@@ -60,7 +60,7 @@ HTTPS를 구현했다고 기록하지 않는다.
 - Redis 오류는 DB 대체 조회로 처리하고 5초 동안 재시도를 우회한다.
 - 캐시 장애·무효화 경쟁 중 소개 정보는 TTL 동안 오래된 값일 수 있다. 최종 신청 승인은 DB가 결정한다.
 
-로컬 DB 역할은 개발용 소유자다. 운영 RDS 앱 역할 최소 권한은 인프라 단계에서 적용한다.
+로컬 DB 역할은 개발용 소유자다. AWS RDS는 운영자가 준비한 전용 event_app 역할로 실행하며 master 계정을 앱에 제공하지 않는다.
 
 ## 관측
 | 경로·헤더 | 역할 |
@@ -74,7 +74,7 @@ HTTPS를 구현했다고 기록하지 않는다.
 | X-Request-Id | 요청 식별자 |
 
 DB·캐시 장애로 앱이 불필요하게 전부 교체되지 않도록 ALB는 liveness를 검사한다.
-DB 상태·오류율은 별도로 감시한다. CloudWatch 연결과 경보는 아직 구현하지 않았다.
+DB 상태·오류율은 별도로 감시한다. AWS는 Docker awslogs·CloudWatch Agent·대시보드·경보를 사용한다. 외부 알림 수신처는 연결하지 않고 콘솔에서 관측한다.
 
 내장 http.server.requests와 추가 지표를 제공한다.
 - event_platform.auth.logins: 성공·실패

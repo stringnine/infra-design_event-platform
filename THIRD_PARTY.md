@@ -36,7 +36,7 @@ JUnit·AssertJ·Mockito 등 테스트 전이 의존성은 Spring Boot BOM과 Loc
 - https://java.testcontainers.org/test_framework_integration/manual_lifecycle_control/ : 테스트 실행 중 공유 컨테이너 수명 관리.
 
 프론트에 외부 이미지·로고·폰트는 도입하지 않았다. 프론트 라이브러리는 아래 별도 표에 기록한다.
-최종 제출 시 전이 의존성 및 실제 배포 이미지까지 전체 라이선스·출처를 다시 점검한다.
+전이 의존성 버전은 lockfile, 실제 배포 이미지의 OS·런타임 고지는 각 고정 이미지에 동봉된 LICENSE/NOTICE를 기준으로 한다.
 
 ## CI 구성요소
 
@@ -82,9 +82,9 @@ actionlint는 공식 릴리스 체크섬을 대조해 .local에 보관하며 Git
 - https://event-us.kr/ : 행사 목록·배너·포스터 카드·상세 신청 패널의 화면 구성 참고.
 - 캠퍼스링크 로고·파비콘·카테고리 포스터·배너는 직접 작성한 SVG·CSS이며 이벤터스의 이미지나 로고를 복사하지 않았다.
 - 시스템 글꼴을 사용하며 외부 폰트 파일·CDN·유료 자산 요청은 없다.
-- Node·Nginx 컨테이너 태그는 docker-library/official-images의 현재 등록 태그를 확인했다. 실제 배포 이미지의 전체 OS·전이 의존성 고지는 제출 단계에서 확인한다.
+- Node·Nginx 컨테이너 태그는 docker-library/official-images의 현재 등록 태그를 확인했다. 실제 배포 이미지의 OS·전이 의존성 고지는 각 digest 고정 이미지의 LICENSE/NOTICE를 따른다.
 
-## AWS 설계·검증 계획 참고
+## AWS 설계·검증 참고
 - [ALB 서브넷·대상·분산](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html)
 - [NAT Gateway의 AZ 장애 범위](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html)
 - [RDS Multi-AZ DB instance](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html)
@@ -107,7 +107,7 @@ actionlint는 공식 릴리스 체크섬을 대조해 .local에 보관하며 Git
 | 구성요소 | 고정 버전 | 라이선스·공식 출처 |
 | --- | --- | --- |
 | Terraform CLI | 1.17.2 | BUSL-1.1, [HashiCorp](https://github.com/hashicorp/terraform) |
-| AWS Provider | 6.25.0 | MPL-2.0, [고정 릴리스](https://github.com/hashicorp/terraform-provider-aws/releases/tag/v6.25.0). 공식 Registry 설치 체크섬은 두 `.terraform.lock.hcl`에 기록 |
+| AWS Provider | 6.25.0 | MPL-2.0, [고정 릴리스](https://github.com/hashicorp/terraform-provider-aws/releases/tag/v6.25.0). 공식 Registry 설치 체크섬은 bootstrap/lab/recovery의 `.terraform.lock.hcl`에 기록 |
 | Checkov | 3.4.14 | Apache-2.0, [PyPI](https://pypi.org/project/checkov/3.4.14/) |
 | bc-python-hcl2 | 0.4.5 | MIT, [PyPI](https://pypi.org/project/bc-python-hcl2/0.4.5/), Checkov와 같은 HCL 파서 사용 |
 | PyYAML | 6.0.3 | MIT, [PyPI](https://pypi.org/project/PyYAML/6.0.3/) |
@@ -158,7 +158,7 @@ Terraform·IAM 정책·배포 스크립트는 본 프로젝트의 P0~P4 설계�
 - [AWS target tracking](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html): ALB 대상당 분 단위 처리량 목표, 관리형 경보, 워밍업·점진적 축소·지표 누락의 동작 참고. 실행기는 해당 정책이나 관리형 경보를 수정하지 않는다.
 - run_p3_growth.py·scale-in-read.js는 기존 W1 함수를 재사용하는 프로젝트 코드이며 Python 표준 라이브러리와 기존 고정 k6만 사용한다. 대수 SVG/HTML도 외부 스크립트 없이 로컬 생성한다.
 
-## P4 즉시 적용 준비
+## P4 이중화 전환
 
 - [RDS 적용 시점](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ModifyInstance.ApplyImmediately.html), [ElastiCache ModifyReplicationGroup](https://docs.aws.amazon.com/AmazonElastiCache/latest/APIReference/API_ModifyReplicationGroup.html): 즉시 적용 시 기존 pending 수정도 포함되는 동작과 사전 PendingModifiedValues 확인의 근거. P4 plan 코드는 기존 도구 재사용과 Python 표준 라이브러리로 작성했다.
 
@@ -170,7 +170,7 @@ Terraform·IAM 정책·배포 스크립트는 본 프로젝트의 P0~P4 설계�
 
 - [ElastiCache test-failover](https://docs.aws.amazon.com/cli/latest/reference/elasticache/test-failover.html): 단일 node group 전환 테스트와 완료/복구 이벤트 순서 참고. 프로젝트의 Valkey 실행기·연속성/지표 판정·HTML은 기존 API·Python 표준 라이브러리·고정 k6를 재사용해 작성했다.
 
-## PITR 복구 준비
+## PITR 복구 검증
 
 - [RDS RestoreDBInstanceToPointInTime](https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_RestoreDBInstanceToPointInTime.html), [Terraform aws_db_instance](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance.html): 별도 식별자와 고정 시점으로 복원하는 설정 참고. 복구용 Terraform과 표식/plan 실행기는 기존 프로젝트 모듈·Python 표준 라이브러리로 작성했다.
 - [AL2023 PostgreSQL 17 패키지](https://docs.aws.amazon.com/linux/al2023/release-notes/new-AL2023.6-AL2023.7.html): 고정 AMI의 AL2023 저장소에서 postgresql17 클라이언트를 설치하는 근거. SQL 감사는 기존 앱 계정과 verify-full TLS로 실행하며 새 DB 서버 패키지를 EC2에 설치하지 않는다.

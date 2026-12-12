@@ -2,56 +2,28 @@
 
 ## 실행 조건
 
-- `.github/workflows/backend-ci.yml`: Backend CI.
-- `.github/workflows/frontend-ci.yml`: Frontend CI.
-- 두 워크플로 모두 main 대상 PR의 생성·추가 커밋·재오픈 시 실행한다. 사용자가 변경한 대로 PR 설명 수정은 실행 조건에서 제외한다.
-- 변경 경로 필터와 검사 생략 조건을 두지 않는다. 한쪽만 수정한 PR도 양쪽을 검사한다.
-- push·머지 후 실행·배포는 포함하지 않는다. 머지 전에 검사하는 pull_request 이벤트를 사용한다.
-- 동일 PR에 새 실행이 시작되면 같은 워크플로의 이전 실행을 취소한다.
-- Actions는 확인한 공식 커밋 SHA로 고정하고 저장소 권한은 contents: read로 제한한다.
+`main` 대상 PR의 생성·추가 커밋·재오픈(`opened`, `synchronize`, `reopened`) 시 세 워크플로가 실행된다. PR 설명 수정은 실행 조건에 포함하지 않는다. 경로 필터나 앱 유무에 따른 검사 생략 조건은 없다. 같은 PR·워크플로의 새 실행은 이전 실행을 취소한다.
 
-## 백엔드
+| 워크플로 | 검사 환경·명령 |
+| --- | --- |
+| [Backend CI](../.github/workflows/backend-ci.yml) | Ubuntu 24.04·Java 21, `./gradlew check integrationTest bootJar --no-daemon` |
+| [Frontend CI](../.github/workflows/frontend-ci.yml) | Ubuntu 24.04·Node.js 24·pnpm 10.34.9, `install --frozen-lockfile`, `check`, `build` |
+| [Infrastructure CI](../.github/workflows/infra-ci.yml) | Terraform 1.17.2·Python 3.13.3, fmt·3개 스택 validate·배포 계약·회귀 검사·Compose·ShellCheck·Checkov |
 
-Ubuntu 24.04, Temurin Java 21, 프로젝트 Gradle Wrapper를 사용한다.
-Gradle 캐시는 무료 basic 공급자를 사용하고 fork PR은 읽기 전용으로 처리한다.
+Actions 참조는 커밋 SHA로 고정하고 권한은 `contents: read`로 제한했다. push·머지 후 배포를 수행하는 CD는 구성하지 않았다.
 
-app/backend에서 아래 명령을 실행한다.
+## 검사 범위
 
-~~~sh
-chmod +x gradlew
-./gradlew check integrationTest bootJar --no-daemon
-~~~
+백엔드 `check`에는 Spotless·단위 검사가 포함된다. `integrationTest`를 별도로 실행해 PostgreSQL·Valkey Testcontainers 검사를 수행한다. 실패해도 취소된 실행이 아니면 생성된 테스트 보고서를 7일간 보관한다. 개발용 `.env`나 AWS 인증은 CI에 제공하지 않는다.
 
-check에 포함된 Spotless·단위 검사, 별도로 등록된 integrationTest, 실행 JAR 빌드를 수행한다.
-integrationTest를 명시하지 않으면 현재 check만으로는 컨테이너 통합 검사가 실행되지 않는다.
-Testcontainers가 PostgreSQL·Valkey를 테스트 JVM 내에서 공유하며, CI에 개발용 .env나 AWS 인증값을 제공하지 않는다.
-검사가 실패한 경우에도 취소된 실행이 아니면 생성된 단위·통합 검사 보고서를 7일간 보관한다.
+프론트 `check`는 ESLint·Prettier·TypeScript 검사이며 `build`는 타입 검사와 프로덕션 번들 생성이다. packageManager와 pnpm lockfile로 설치 버전을 고정한다.
 
-## 프론트
+인프라는 bootstrap/lab/recovery를 `init -backend=false -lockfile=readonly`로 검사한다. 배포 계약과 실행기는 가상 입력·모의 응답으로 검증한다. AWS 인증·plan/apply/destroy·GHCR 게시·컨테이너 실행을 CI에서 수행하지 않는다. Checkov 예외는 자원별 사유를 기록하며 전체 실패 무시나 soft-fail을 사용하지 않는다.
 
-Ubuntu 24.04, Node.js 24, pnpm을 사용한다. app/frontend에서 다음 명령을 실행한다.
+## 머지와 실제 적용
 
-~~~sh
-pnpm install --frozen-lockfile
-pnpm check
-pnpm build
-~~~
+저장소 운영 규칙은 필수 CI 통과 후 `main` 머지이며 필수 리뷰 승인 인원은 두지 않는다. 워크플로 파일 자체가 GitHub 보호 규칙을 설정하는 것은 아니다. 원격 보호 규칙은 GitHub 저장소 설정에서 관리한다.
 
-프론트에 다음 파일과 스크립트를 포함한다.
+실제 배포는 운영자가 로컬 AWS 인증 후 plan을 검토하고 명시적으로 apply하는 방식이다. 원격 CI 상태 조회·머지·배포는 각각 사용자 요청 범위에 따른다.
 
-- app/frontend/package.json: packageManager에 pnpm 10.34.9 고정, scripts에 check와 build 정의.
-- check 스크립트: 린트·포맷·타입 검사 구성.
-- app/frontend/pnpm-lock.yaml: 설치 결과를 고정하는 lockfile.
-
-프론트 앱과 lockfile을 구현했으며 앱 유무나 변경 경로에 따른 생략 조건은 두지 않는다.
-로컬 검사와 실제 GitHub Actions 실행 결과는 구분해 기록한다.
-
-## 머지 조건
-
-GitHub의 main 보호 규칙에서 Backend CI와 Frontend CI를 필수 검사로 지정한다.
-실제 실행 후 표시되는 job 이름으로 선택하고 필수 리뷰 승인 인원은 두지 않는다.
-두 CI 중 하나라도 실패하면 필수 검사 설정에 따라 머지가 제한된다.
-이 파일과 워크플로 작성만으로 원격 보호 규칙이 적용되는 것은 아니다.
-커밋·푸시·PR 생성은 사용자가 요청한 시점에 진행한다. 원격 보호 규칙 변경과 PR 머지는 별도 요청 범위를 따른다.
-
-로컬 구성 검사 결과: [2026-12-09 CI 검증 기록](../evidence/ci/2026-12-09-validation.md).
+초기 CI 구성 검증은 [2026-12-09 기록](../evidence/ci/2026-12-09-validation.md), 최종 인프라 정적 분석은 [2026-12-13 기록](../evidence/report/2026-12-13-checkov.txt)을 참고한다.

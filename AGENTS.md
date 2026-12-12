@@ -32,7 +32,7 @@
 - CI 백엔드 검사는 `check integrationTest bootJar`로 단위·통합 검사를 모두 포함한다. 프론트는 Node.js 24·pnpm의 `check`와 `build`를 기준으로 준비한다.
 - 프론트 검사: `pnpm -C app/frontend check`, `pnpm -C app/frontend build`. 실행·미실행 결과를 구분하고 원격 CI 결과는 실제 PR에서 확인한다.
 - 프론트 브라우저 검증은 가상 계정·자료와 격리된 로컬 DB를 사용한다. `config/nginx/frontend.conf`는 SPA 라우팅·같은 출처 API 프록시, `app/frontend/Dockerfile`은 비루트 Nginx 정적 서빙을 담당한다.
-- AWS 설계는 `docs/ARCHITECTURE.md`, 목표·가정은 `docs/REQUIREMENTS.md`, 실험·판정은 `docs/VALIDATION.md`를 함께 확인한다. 현재 AWS는 미구축이며 목표·설계·추가 제안·실제 결과를 구분한다.
+- AWS 설계는 `docs/ARCHITECTURE.md`, 목표·가정은 `docs/REQUIREMENTS.md`, 실험·판정은 `docs/VALIDATION.md`를 함께 확인한다. AWS 구축과 P0~P4 실험은 완료했으며 목표·실제 결과·상용화 대안을 구분한다. 최종 결과는 docs/REPORT.md와 evidence/report/를 기준으로 확인한다.
 - 인프라 실험은 P0~P4 프로필과 W1 조회·W2 신청 부하를 구분한다. S1 장애·S2 성장의 개선 전후·백업 복구·재생성 증빙을 실제 실행 뒤 기록한다. 이 문서화 요청은 AWS 생성·변경·삭제나 Terraform 구현 승인을 대신하지 않는다.
 - Terraform·배포 구현 및 인증 준비·정적 보안 예외는 `docs/INFRASTRUCTURE.md`를 기준으로 확인한다. 초기 준비 모드는 앱을 기동하지 않는 SSM 노드 1대이며, 공유 DB 데이터·시크릿·번들은 운영자가 준비한 뒤 앱 모드로 전환한다.
 

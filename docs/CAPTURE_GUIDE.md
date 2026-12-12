@@ -1,85 +1,47 @@
-# P0~P4 실험 캡처 안내
+# 제출용 이미지와 측정 시간
 
-2026-12-13 로컬 저장 결과 기준. AWS/API/노드에 접속하지 않고 실행 기록·검증 JSON·HTML의 존재와 측정 시간을 확인했다. 아래 시간은 모두 **한국 시간 KST(UTC+09:00)**다. 폴더명의 UTC 시각을 그대로 CloudWatch에 입력하지 않는다.
+최종 PNG 12장(아키텍처 1·실험 10·정적 분석 1)을 [evidence/images](../evidence/README.md)에 보관했다. REPORT.md와 PDF가 같은 파일을 참조한다. 화면의 계정 정보는 사용자가 가렸으며, 실제 State·plan·시크릿 원문은 증빙에 포함하지 않는다.
 
-## 최소 촬영 목록: 총 10장
+## 이미지 목록
 
-HTML 7장과 CloudWatch 3장으로 S1 전후 비교·S2 성장/자동 확장·서버/DB/캐시 관측·P4 전환·백업 복구를 보여준다. 이는 **실험 증빙 목록**이며 아키텍처·구축/정적 검사/CI·비용과 시나리오 해석은 보고서에서 별도로 정리한다. W1의 20/50/100/200 RPS와 W2/정합성은 저장된 JSON/DB 검증 수치로 표를 만들므로 모든 실행을 촬영할 필요는 없다.
+| 파일 | 보고서에서 사용하는 근거 |
+| --- | --- |
+| [campus link-architecture.png](../evidence/images/campus%20link-architecture.png) | 사용자가 확정한 전체 구성도 |
+| [exp-01-p0-s1-html.png](../evidence/images/exp-01-p0-s1-html.png) | P0 장애 중 요청 실패·회복 |
+| [exp-02-p1-s1-html.png](../evidence/images/exp-02-p1-s1-html.png) | P1 이중화 후 요청 회복 |
+| [exp-03-p1-w1-200rps-cloudwatch.png](../evidence/images/exp-03-p1-w1-200rps-cloudwatch.png) | 캐시 없는 앱 2대의 요청·CPU·DB·메모리 |
+| [exp-04-p2-w1-200rps-cloudwatch.png](../evidence/images/exp-04-p2-w1-200rps-cloudwatch.png) | 캐시 사용 시 같은 패널 비교 |
+| [exp-05-p2-growth-html.png](../evidence/images/exp-05-p2-growth-html.png) | 고정 2대의 20→200→20 RPS |
+| [exp-06-p3-scaling-html.png](../evidence/images/exp-06-p3-scaling-html.png) | Desired/InService/정상 대수 2→4→2 |
+| [exp-07-p3-growth-cloudwatch.png](../evidence/images/exp-07-p3-growth-cloudwatch.png) | 성장·축소 중 요청·자원 사용 |
+| [exp-08-p4-rds-failover-html.png](../evidence/images/exp-08-p4-rds-failover-html.png) | DB 읽기·쓰기 회복·발생기 실패 구분 |
+| [exp-09-p4-valkey-failover-html.png](../evidence/images/exp-09-p4-valkey-failover-html.png) | 캐시 전환 중 읽기 연속성 |
+| [exp-10-p4-backup-recovery-html.png](../evidence/images/exp-10-p4-backup-recovery-html.png) | 복구 기능·RPO/RTO·목표 미달 |
+| [exp-11-checkov-static.png](../evidence/images/exp-11-checkov-static.png) | 실제 Checkov 집계 결과 |
 
-사진은 전부 `docs/images/` 바로 아래에 PNG로 저장한다. 파일명은 `exp-{번호}-{프로필}-{실험}-{종류}.png`를 사용한다. 아직 이미지 파일은 생성하지 않았으며 사용자가 아래 화면을 직접 촬영한다.
+`aws-architecture-target.xml`은 초기 draw.io 편집 참고 자료다. 최종 PNG와 같은 원본이라고 표시하지 않는다.
 
-| 번호 | 저장 파일명 | 화면과 캡처 범위 |
+## CloudWatch 캡처 시간(KST)
+
+| 이미지 | 절대 시간 창 | 실제 본 측정/관측 |
 | --- | --- | --- |
-| 01 | `exp-01-p0-s1-html.png` | [P0 S1 HTML](../.local/load-tests/P0-S1-20261211T170109869102Z/measurement/dashboard.html). 전체 장애 구간의 요청 실패·응답 지연 그래프. 02와 같은 그래프 종류/배율로 촬영 |
-| 02 | `exp-02-p1-s1-html.png` | [P1 S1 HTML](../.local/load-tests/P1-S1-20261211T174438253012Z/measurement/dashboard.html). 장애 시 일부 오류와 빠른 요청 회복이 보이는 구간. 01과 함께 S1 개선 전후 근거 |
-| 03 | `exp-03-p1-w1-200rps-cloudwatch.png` | 아래 CloudWatch A. 캐시 없는 앱 2대 기준의 요청·EC2/RDS CPU·DB 연결·캐시 패널을 한 화면에 촬영 |
-| 04 | `exp-04-p2-w1-200rps-cloudwatch.png` | 아래 CloudWatch B. 03과 같은 패널/배율로 캐시 사용 시 서버·DB·캐시 지표 촬영 |
-| 05 | `exp-05-p2-growth-html.png` | [P2 고정 2대 성장 HTML](../.local/load-tests/P2-GROWTH-20261212T050908176028Z/growth/dashboard.html). 공통 18분의 **20→200→20 RPS** 곡선·실패/지연 그래프. 200 RPS는 피크이며 전체 18분 평균이 아님 |
-| 06 | `exp-06-p3-scaling-html.png` | [P3 확장·축소 HTML](../.local/load-tests/P3-GROWTH-20261212T054929997857Z/scaling.html). 제목·**Desired / InService / ALB+ASG healthy** 범례·**2→4→2** 그래프·UTC 범위 전체 |
-| 07 | `exp-07-p3-growth-cloudwatch.png` | 아래 CloudWatch C. 요청 증가/감소와 CPU·DB·캐시 변화를 촬영. 인스턴스 대수 증거는 06에서 확인 |
-| 08 | `exp-08-p4-rds-failover-html.png` | [P4 RDS 전환 HTML](../.local/load-tests/P4-RDS-FAILOVER-20261212T070957041996Z/recovery-20261212T071958223761Z.html). 읽기/쓰기 회복 그래프·약 **30.11초** 회복·검증 요약. 발생기 한계로 전체 false인 결과도 포함 |
-| 09 | `exp-09-p4-valkey-failover-html.png` | [P4 Valkey 전환 HTML](../.local/load-tests/P4-CACHE-FAILOVER-20261212T073429046133Z/recovery-20261212T074434474406Z.html). 전환 이후 읽기 연속성 그래프·검증 요약. 표본상 중단 미관측이며 ‘0초 복구’라는 표현은 사용하지 않음 |
-| 10 | `exp-10-p4-backup-recovery-html.png` | [백업 복구 HTML](../.local/recovery/backup-recovery-report.html). **업무/정합성 true·RPO/RTO 수치와 목표 false·시작/완료 시각**이 함께 보이도록 촬영 |
+| 03 P1 200 RPS | 2026-12-12 03:11~03:23 | 03:11:20~03:21:26 |
+| 04 P2 200 RPS | 2026-12-12 13:38~13:50 | 13:38:46~13:48:51 |
+| 07 P3 성장·축소 | 2026-12-12 14:48~15:28 | 공통 부하 14:49:30~15:07:35, 전체 약 15:26:27 종료 |
 
-HTML은 링크로 열거나 해당 파일을 브라우저로 직접 연다. k6 dashboard에서 기간을 바꿨다면 전체 실험 범위로 되돌린다. 그래프 제목·축·단위·범례와 실패/목표 초과 결과를 포함한다. 긴 화면은 필요한 그래프와 요약 부분만 촬영하되 글자가 읽히는 크기를 유지한다. 불가피하게 두 장으로 나누면 같은 이름 뒤에 `-part1`, `-part2`를 붙인다.
+기존 P1 이미지의 종료 표시가 03:25인 경우에도 성능 분모는 위 실제 본 측정이다. CloudWatch 시간 창 전체를 k6 실행 시간으로 사용하지 않는다. UTC 화면은 KST보다 9시간 이르므로 JSON UTC와 변환해 대조했다.
 
-## CloudWatch에서 입력할 시간: 필수 3장
+대시보드의 ALB 요청/5xx/정상 대상, EC2/RDS CPU·DB 연결, 호스트 메모리, 캐시 노드 hit/miss·복제 지연을 사용했다. RequestCount 12,000/분은 약 200 RPS다. ASG 대수는 이미지 06의 로컬 상태 표본으로 확인한다. 노드 hit/miss를 앱 캐시 적중률로 표시하지 않는다.
 
-CloudWatch → Dashboards → `campus-link-lab`을 연다. 콘솔 리전은 서울을 확인한다. 상단 시간대는 **현재 시간대가 KST/UTC+09:00인지 확인**하고 사용자 지정의 **절대 시간**을 사용한다. 상대 시간인 ‘최근 1시간’으로 촬영하지 않는다.
+## HTML 대응 시간(KST)
 
-| 구분/사진 | 시작 KST | 종료 KST | 실제 본 측정 범위 |
-| --- | --- | --- | --- |
-| A / 03: P1 200 RPS | **2026-12-12 03:11:00** | **2026-12-12 03:23:00** | 03:11:20~03:21:26 |
-| B / 04: P2 200 RPS | **2026-12-12 13:38:00** | **2026-12-12 13:50:00** | 13:38:46~13:48:51 |
-| C / 07: P3 성장·축소 전체 | **2026-12-12 14:48:00** | **2026-12-12 15:28:00** | 성장 공통 구간 14:49:30~15:07:35, 축소 관측 포함 약 15:26:27 종료 |
+| 실험 | 관측 구간 |
+| --- | --- |
+| P0 S1 | 2026-12-12 02:01:43~02:11:44 |
+| P1 S1 | 2026-12-12 02:45:41~02:55:48 |
+| P2 고정 성장 | 2026-12-12 14:09:08~14:27:13 |
+| P4 RDS | 2026-12-12 16:09:57~16:19:58 |
+| P4 Valkey | 2026-12-12 16:34:29~16:44:30 |
+| PITR 복구 | 2026-12-13 00:33:34~01:26:51 |
 
-범위는 분 단위 지표와 종료 뒤 상태를 볼 수 있도록 여유를 둔 촬영 창이다. 정확한 성능 분모와 p95는 `execution.json`의 본 측정 구간과 `result.json`으로 계산한다. CloudWatch 촬영 창 전체를 k6 측정 시간으로 쓰지 않는다. A/B의 첫 분에는 워밍업 끝부분이 일부 포함될 수 있다.
-
-기존 dashboard의 다음 패널을 사용한다.
-
-- `ALB requests, target 5xx and healthy hosts`: 요청·오류·정상 대상 수.
-- `ASG CPU and DB connections`: EC2 CPU·RDS CPU·DB 연결 수.
-- `Host memory (CloudWatch Agent)`: 앱 노드 메모리. 과거 노드 범례도 표시될 수 있다.
-- `Cache node hits, misses and replica lag (not the application hit ratio)`: 노드 캐시 사용. 캐시 미구성 시기인 A의 데이터 없음은 그대로 둔다.
-
-03/04는 같은 패널과 통계/주기(가능하면 **60초**)를 사용하고 값·단위·범례가 보이게 촬영한다. 분당 RequestCount 12,000은 약 200 RPS다. RequestCount와 HealthyHostCount가 같은 축에 겹쳐 대상 수가 안 보이면, 숫자를 추정하지 않고 06의 대수 그래프와 로컬 상태 표본을 근거로 쓴다. 새 지표 수집을 추가할 필요는 없다.
-
-현재 dashboard에는 ASG Desired/InService 대수 그래프가 없으므로 C 하나만으로 자동 확장 대수를 주장하지 않는다. **06과 07을 함께 사용**한다. 노드 CacheHits/CacheMisses는 애플리케이션 적중률과 다르며, P2에서 지연이 개선됐다고 해석하지 않는다.
-
-## 참고 시간: 추가 촬영은 필요할 때만
-
-아래는 HTML 대응 시간과 CloudWatch를 찾을 때의 참고 창이다. 기본 10장 외에 모두 촬영하라는 뜻은 아니다.
-
-| 실험 | 실제 관측/측정 KST | 필요 시 CloudWatch 촬영 창 KST |
-| --- | --- | --- |
-| P0 W1 200 RPS | 12/11 23:04:19~23:14:24 | 12/11 23:04~23:16 |
-| P0 S1 | 12/12 02:01:43~02:11:44 | 12/12 02:01~02:13 |
-| P1 S1 | 12/12 02:45:41~02:55:48 | 12/12 02:45~02:57 |
-| P2 고정 성장 | 12/12 14:09:08~14:27:13 | 12/12 14:08~14:29 |
-| P3 공통 성장만 | 12/12 14:49:30~15:07:35 | 12/12 14:48~15:09 |
-| P4 RDS 전환 | 12/12 16:09:57~16:19:58 | 12/12 16:09~16:21 |
-| P4 Valkey 전환 | 12/12 16:34:29~16:44:30 | 12/12 16:34~16:46 |
-| 백업 복구 | 12/13 00:33:34~01:26:51 | 10번 HTML이면 충분. 기존 dashboard의 원본 DB 지표를 복구 DB 지표로 사용하지 않음 |
-
-S1의 장애 요청은 P0 02:02:49, P1 02:46:47에 기록됐다. 동일한 로컬 명령 전송 시각 기준 API 회복은 약 **208.53초→13.90초**다. 기존 verification의 remote t0 기준 값과 섞지 않는다. P0 관측 중 인증 오류로 정확한 용량 복원 시각은 미확인이고, 원래 전체 false 판정도 보존한다.
-
-P4 RDS 전환 요청은 16:10:57, 읽기/쓰기 첫 안정 쌍은 16:11:27, 연속 확인은 16:12:12다. Valkey 전환 요청은 16:35:29이며 전환 뒤에도 관측한 읽기는 정상이다.
-
-## 보고서에 반영할 판정과 사진 사용
-
-- W1 20/50/100/200 RPS, W2·정합성의 정량 표는 `.local/load-tests/`의 실제 수치로 작성한다. SYNTHETIC 폴더는 AWS 실험 근거로 사용하지 않는다.
-- P0 W1 200의 dropped 2, P2 최초 워밍업 dropped 35, 후속 P2 W1 본 측정 119,999건/exit 99, P0 정원 실험의 발생기 실패는 삭제하거나 성공 처리하지 않는다. 사진 생략은 실패 기록 생략이 아니다.
-- P2/P3 성장 공통 18분은 각각 151,197건·오류/drop 0이다. P3 뒤의 저부하 축소 대기 구간을 같은 성능 비교 분모에 더하지 않는다.
-- P4 RDS는 읽기/쓰기 회복·정합성 성공과 발생기 dropped 41/전체 false를 구분한다. Valkey는 승격·읽기 연속성/전체 true로 기록한다.
-- 백업 복구는 사용자 3,001명·행사 20개·신청 670행 복원과 업무 검사 12개가 통과했다. RPO **1,079.944489초(약 18분)**, RTO **3,197.015544초(53분 17초)**로 두 목표 후보는 초과했다. RTO에는 실제 생성 약 40분 14초와 인코딩 오류 수정/재검증까지의 대기가 포함된다. 최초 시각을 재설정하지 않는다.
-- S1/S2는 사진과 함께 상황/목표·분 단위 타임라인·조치/Terraform 변경·전후 수치·포스트모템을 글로 작성한다. 사진을 추가로 늘리는 대신 저장된 로그/JSON을 근거로 연결한다.
-
-사진 저장 후 보고서는 `docs/REPORT.md`에서 `images/exp-01-p0-s1-html.png` 같은 상대 경로로 참조한다. 파일이 실제 있는지와 내용을 확인한 뒤 그림 설명·정량 표를 작성한다. 원본 JSON의 수치와 사진이 다르면 시간대/표시 범위를 먼저 확인한다.
-
-## 촬영·정리 순서
-
-1. CloudWatch 03·04·07을 먼저 촬영한다. 자원 최종 삭제 전에 확보한다.
-2. 로컬 HTML 01·02·05·06·08·09·10을 촬영한다. 로컬 HTML은 나중에도 열 수 있다.
-3. 제목·날짜·시간대·축·범례가 읽히는지 확인하고, 콘솔 우측 계정/계정 ID·공개 IP·키를 가린다. 로컬 HTML의 원시 JSON 전체는 캡처하지 않고 필요한 그래프/요약을 사용한다. 시크릿·쿠키·State·tfvars·plan 원문은 촬영하지 않는다.
-4. `.local/load-tests/`·`.local/recovery/` 원본은 로컬에 백업하고, 제출에는 정제한 사진과 결과 표를 사용한다.
-5. 사진과 원본 수치로 보고서/PDF를 작성한 뒤 최종 AWS 정리를 진행한다. 사용자 결정에 따라 추가 삭제→재생성 실험은 진행하지 않는다.
+로컬 원본 HTML·JSON은 `.local/`에 보관하고 제출에는 캡처와 [정제한 수치](../evidence/report/2026-12-13-results.json)를 포함했다. 실패·누락·목표 초과는 사진과 표에서 그대로 보존했다. 반복 W1·W2·정합성은 수치 표를 사용해 캡처 중복을 줄였다.
