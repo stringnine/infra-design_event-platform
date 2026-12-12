@@ -38,11 +38,26 @@ def cache_token(connection):
     return token, response.get('VersionId')
 
 
-def plan(name, profile='P2'):
-    lab.require(profile in ('P2', 'P3'), 'unsupported_plan_profile')
+def check_p4_pending_changes(connection):
+    # Immediate application also includes existing pending changes. Do not silently
+    # bring an unrelated earlier change forward when enabling the P4 experiment.
+    db = lab.aws(connection['region'], 'rds', 'describe-db-instances',
+                 '--db-instance-identifier', connection['asg_name'])['DBInstances']
+    cache = lab.aws(connection['region'], 'elasticache', 'describe-replication-groups',
+                    '--replication-group-id', connection['asg_name'])['ReplicationGroups']
+    lab.require(len(db) == len(cache) == 1 and db[0]['DBInstanceStatus'] == 'available'
+                and cache[0]['Status'] == 'available', 'p4_available_data_services_required')
+    lab.require(not any(db[0].get('PendingModifiedValues', {}).values())
+                and not any(cache[0].get('PendingModifiedValues', {}).values()),
+                'p4_existing_pending_changes_review_required')
+
+
+def plan(name, profile='P2', *, access_update=False):
+    lab.require(profile in ('P2', 'P3', 'P4'), 'unsupported_plan_profile')
+    lab.require(not access_update or profile == 'P4', 'access_update_requires_current_p4')
     slug = profile.lower()
-    source_profile = 'P1' if profile == 'P2' else 'P2'
-    inputs = INPUTS if profile == 'P2' else INPUTS[:-1] + ['lab.p3.tfvars']
+    source_profile = profile if access_update else {'P2': 'P1', 'P3': 'P2', 'P4': 'P3'}[profile]
+    inputs = INPUTS if profile == 'P2' else INPUTS[:-1] + ['lab.' + slug + '.tfvars']
     lab.require(bool(re.fullmatch(r'lab-' + slug + r'(?:-[a-z0-9]+)*', name)), 'invalid_local_plan_name')
     saved, log, record = [LOCAL / (name + suffix) for suffix in ('.tfplan', '-plan.txt', '-preparation.json')]
     lab.require(not any(path.exists() for path in (saved, log, record)), 'output_exists_use_a_new_name')
@@ -52,8 +67,9 @@ def plan(name, profile='P2'):
         lab.require(not re.search(r'(?m)^\s*cache_auth_token\s*=', contents), 'cache_token_must_not_be_in_input_files')
     override = (LOCAL / ('lab.' + slug + '.tfvars')).read_text(encoding='utf-8-sig')
     expression = r'\s*profile\s*=\s*"P2"\s*' if profile == 'P2' else (
-        r'\s*profile\s*=\s*"P3"\s+scaling_metric\s*=\s*"alb"\s+'
-        r'requests_per_target_per_minute\s*=\s*3000\s*')
+        r'\s*profile\s*=\s*"' + profile + r'"\s+scaling_metric\s*=\s*"alb"\s+'
+        r'requests_per_target_per_minute\s*=\s*3000\s*'
+        + (r'apply_immediately\s*=\s*true\s*' if profile == 'P4' else ''))
     lab.require(re.fullmatch(expression, override), slug + '_reviewed_override_required')
     app_mode = (LOCAL / 'lab.app-mode.tfvars').read_text(encoding='utf-8-sig')
     lab.require(re.findall(r'(?m)^\s*([a-z_]+)\s*=', app_mode) == ['provision_only']
@@ -63,14 +79,19 @@ def plan(name, profile='P2'):
     env = {key: value for key, value in os.environ.items() if key != 'TF_DATA_DIR'}
     lab.require(lab.execute(['terraform', '-chdir=infra/terraform/environments/lab', 'output', '-raw', 'profile'], env=env).strip() == source_profile,
                 'current_' + source_profile.lower() + '_profile_required')
-    runs = list((LOCAL / 'load-tests').glob('P1-W1-200rps-*' if profile == 'P2' else 'P2-GROWTH-*'))
-    lab.require(runs, 'comparison_baseline_missing')
-    baseline = max(runs)
-    phase = 'measurement' if profile == 'P2' else 'growth'
-    verification = 'postcheck.json' if profile == 'P2' else 'verification.json'
-    lab.require(lab.read_json(baseline / phase / 'result.json')['thresholds_passed']
-                and lab.read_json(baseline / phase / 'execution.json')['k6_exit_code'] == 0
-                and lab.read_json(baseline / verification)['all_checks_passed'], 'comparison_baseline_not_passed')
+    baseline = None
+    if not access_update:
+        pattern = {'P2': 'P1-W1-200rps-*', 'P3': 'P2-GROWTH-*', 'P4': 'P3-GROWTH-*'}[profile]
+        runs = list((LOCAL / 'load-tests').glob(pattern))
+        lab.require(runs, 'comparison_baseline_missing')
+        baseline = max(runs)
+        phase = 'measurement' if profile == 'P2' else 'growth'
+        verification = 'postcheck.json' if profile == 'P2' else 'verification.json'
+        lab.require(lab.read_json(baseline / phase / 'result.json')['thresholds_passed']
+                    and lab.read_json(baseline / phase / 'execution.json')['k6_exit_code'] == 0
+                    and lab.read_json(baseline / verification)['all_checks_passed'], 'comparison_baseline_not_passed')
+    if profile == 'P4':
+        check_p4_pending_changes(connection)
     token, version = cache_token(connection)
     arguments = ['terraform', '-chdir=infra/terraform/environments/lab', 'plan', '-input=false', '-no-color']
     arguments += ['-var-file=../../../../.local/' + filename for filename in inputs]
@@ -97,7 +118,8 @@ def plan(name, profile='P2'):
                   'secret_version_id': version, 'token_source': 'existing app secret REDIS_PASSWORD',
                   'secret_value_written_to_tfvars': False, 'saved_plan_contains_sensitive_token': True,
                   'inputs_sha256': {filename: hashlib.sha256((LOCAL / filename).read_bytes()).hexdigest() for filename in inputs},
-                  'baseline': baseline.name, 'plan_sha256': hashlib.sha256(saved.read_bytes()).hexdigest() if saved.exists() else None,
+                  'baseline': baseline.name if baseline else None, 'access_update': access_update,
+                  'plan_sha256': hashlib.sha256(saved.read_bytes()).hexdigest() if saved.exists() else None,
                   'apply_executed': False})
     if process.returncode == 0:
         print(f'PLAN SAVED: .local/{saved.name}; log: .local/{log.name}. Review before apply.', flush=True)

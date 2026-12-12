@@ -76,7 +76,7 @@ resource "aws_db_instance" "this" {
   monitoring_interval                 = 60
   monitoring_role_arn                 = aws_iam_role.monitoring.arn
   performance_insights_enabled        = false
-  apply_immediately                   = false
+  apply_immediately                   = var.apply_immediately
   delete_automated_backups            = false
   depends_on                          = [aws_cloudwatch_log_group.rds, aws_iam_role_policy_attachment.monitoring]
 }

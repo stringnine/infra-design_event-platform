@@ -45,6 +45,7 @@ module "database" {
   engine_version            = var.db_engine_version
   instance_class            = var.db_instance_class
   multi_az                  = local.profile.multi_az
+  apply_immediately         = var.apply_immediately
   deletion_protection       = var.deletion_protection
   final_snapshot_identifier = var.final_snapshot_identifier
 }
@@ -58,6 +59,7 @@ module "cache" {
   kms_key_arn       = module.security.kms_key_arn
   node_type         = var.cache_node_type
   replicas          = local.profile.replicas
+  apply_immediately = var.apply_immediately
   auth_token        = var.cache_auth_token
 }
 
