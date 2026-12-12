@@ -34,7 +34,7 @@ resource "aws_elasticache_replication_group" "this" {
   snapshot_window            = "18:00-19:00"
   maintenance_window         = "sun:19:00-sun:20:00"
   auto_minor_version_upgrade = true
-  apply_immediately          = false
+  apply_immediately          = var.apply_immediately
   log_delivery_configuration {
     destination      = aws_cloudwatch_log_group.this.name
     destination_type = "cloudwatch-logs"

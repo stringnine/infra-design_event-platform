@@ -59,6 +59,11 @@ def main():
     fixture_dir = ROOT / ".local/terraform-static"
     fixture_dir.mkdir(parents=True, exist_ok=True)
     (fixture_dir / "user-data.sh").write_text(rendered, encoding="utf-8", newline="\n")
+    audit = (ROOT / "infra/terraform/environments/recovery/audit.py").read_text(encoding="utf-8")
+    ast.parse(audit, filename="recovery/audit.py")
+    recovery = rendered + "\ndnf install -y postgresql17\nexport RECOVERY_EVENT_ID='00000000-0000-0000-0000-000000000000' RECOVERY_DATASET_PREFIX='loadfixture'\npython3 - <<'RECOVERY_AUDIT_PY'\n" + audit + "\nRECOVERY_AUDIT_PY\n"
+    assert len(recovery.encode()) + 4000 < 16384, "Recovery User Data exceeds EC2 limit with configuration margin"
+    (fixture_dir / "recovery-user-data.sh").write_text(recovery, encoding="utf-8", newline="\n")
     assert not re.search(r"(?im)^\s*(aws\s+|terraform\s+.*)(apply|destroy)\b", (ROOT / ".github/workflows/infra-ci.yml").read_text(encoding="utf-8"))
     for path in [ROOT / "AGENTS.md", ROOT / "README.md", ROOT / "docs/INFRASTRUCTURE.md"]:
         assert path.is_file()

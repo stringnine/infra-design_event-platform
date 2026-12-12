@@ -1,0 +1,14 @@
+Checkov infrastructure scan
+Date: 2026-12-13
+Command: checkov --directory infra/terraform --framework terraform --download-external-modules false --skip-download --compact --quiet
+
+checkov_version: 3.4.14
+passed: 255
+failed: 0
+skipped: 41
+parsing_errors: 0
+resource_count: 101
+Exit code: 0
+
+Scope: current source files; no AWS authentication or resource operations.
+Skipped checks retain resource-specific explanations.

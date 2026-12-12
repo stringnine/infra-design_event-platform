@@ -45,7 +45,7 @@ jobs:
       - name: Check Terraform format and schema without AWS
         run: |
           terraform -chdir=infra/terraform fmt -check -recursive
-          for stack in bootstrap environments/lab; do
+          for stack in bootstrap environments/lab environments/recovery; do
             export TF_DATA_DIR="$RUNNER_TEMP/terraform-${stack//\//-}"
             mkdir -p "$TF_DATA_DIR"
             terraform -chdir="infra/terraform/$stack" init -backend=false -input=false -lockfile=readonly -no-color
@@ -59,7 +59,9 @@ jobs:
           bash -n scripts/deploy/Deploy-App.sh
           bash -n scripts/deploy/Smoke-Service.sh
           bash -n .local/terraform-static/user-data.sh
+          bash -n .local/terraform-static/recovery-user-data.sh
           shellcheck -s bash scripts/deploy/Deploy-App.sh scripts/deploy/Smoke-Service.sh scripts/infra/Install-Tools.sh
           shellcheck -s bash .local/terraform-static/user-data.sh
+          shellcheck -s bash .local/terraform-static/recovery-user-data.sh
       - name: Check infrastructure security
         run: checkov --directory infra/terraform --framework terraform --download-external-modules false --skip-download --compact --quiet

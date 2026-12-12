@@ -59,7 +59,7 @@ http://127.0.0.1:8088에서 정적 프론트를 제공하고 /api는 backend:808
 이미지 빌드 컨텍스트는 저장소 루트이며 실행 이미지는 비루트 nginx 사용자다.
 SPA 상세·인증 경로를 직접 열거나 새로고침해도 index.html로 연결한다.
 healthz는 프론트 프로세스 상태이며 백엔드·DB 상태를 대신하지 않는다.
-TLS·ALB·AWS 라우팅은 인프라 단계에서 구성한다.
+AWS에서는 IP 제한 HTTP ALB가 사설 EC2의 Nginx로 전달한다. 인터넷 HTTPS는 사용하지 않으며 DB·캐시는 별도 TLS 연결을 사용한다.
 
 ## 연동과 오류 처리
 
@@ -85,4 +85,4 @@ TLS·ALB·AWS 라우팅은 인프라 단계에서 구성한다.
 - src/pages: 합의한 화면.
 - src/styles: 기본·반응형 스타일.
 
-실제 검증 결과와 화면은 evidence/frontend/에 기록한다.
+실제 검증 결과와 화면은 [프론트 증빙](../evidence/frontend/2026-12-09-validation.md)에 보관했다. AWS 실행·실험 결과는 [보고서](REPORT.md)에 수록했다.

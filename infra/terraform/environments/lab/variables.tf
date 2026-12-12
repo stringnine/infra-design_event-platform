@@ -212,6 +212,11 @@ variable "instance_warmup" {
   type    = number
   default = 180
 }
+variable "apply_immediately" {
+  description = "Explicit operator opt-in for immediate DB/cache changes in the short-lived lab."
+  type        = bool
+  default     = false
+}
 variable "alarm_action_arns" {
   description = "Optional existing notification targets; empty means alarms/dashboard only, no external notifications."
   type        = list(string)
