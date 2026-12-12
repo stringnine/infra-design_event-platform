@@ -128,7 +128,7 @@ def process_sample(process):
 
 
 def phase(run_dir, phase_name, seconds, args, connection, result, *, script=None,
-          config_extra=None, extra_env=None, sample_interval=5):
+          config_extra=None, extra_env=None, sample_interval=5, stop_event=None):
     folder = run_dir / phase_name
     folder.mkdir()
     config = {'base_url': connection['base_url'], 'event_ids': [event['id'] for event in result['events']],
@@ -157,6 +157,10 @@ def phase(run_dir, phase_name, seconds, args, connection, result, *, script=None
         last_time, last_cpu = time.monotonic(), None
         try:
             while process.poll() is None:
+                if stop_event is not None and stop_event.is_set():
+                    process.terminate()
+                    process.wait(timeout=15)
+                    break
                 sample = process_sample(process)
                 now = time.monotonic()
                 if sample:
@@ -168,7 +172,10 @@ def phase(run_dir, phase_name, seconds, args, connection, result, *, script=None
                 else:
                     writer.writerow([dt.datetime.now(dt.timezone.utc).isoformat(), None, None, None])
                 resources.flush()
-                time.sleep(sample_interval)
+                if stop_event is None:
+                    time.sleep(sample_interval)
+                else:
+                    stop_event.wait(sample_interval)
         except BaseException:
             if process.poll() is None:
                 process.terminate()
