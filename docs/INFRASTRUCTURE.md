@@ -163,6 +163,8 @@ RDS의 관리자 역할은 PostgreSQL SUPERUSER가 아니므로 `ALTER ROLE`로 
 실패 시 `DB_INIT_ERROR`에 초기화 단계·고정된 오류 종류·SQLSTATE만 표시한다. DB가 반환한 원문·SQL·비밀번호·호스트명은 출력하지 않는다.
 DB Statement logging은 비밀번호·요청 내용을 남기지 않도록 설정한다. 운영자 단말·psql 환경·RDS 로깅 정책도 실제 적용 전에 검토한다.
 prod seed는 항상 비활성화한다. 시연용 관리자는 가상 사용자 가입 후 운영자가 해당 계정만 검토·승격하는 별도 자료 준비 절차로 만든다.
+앱 모드 기동·웹/DB Smoke 확인 뒤의 사용자 3,000명·관리자 1명·행사 20개 준비는 [배포 환경 가상 데이터 절차](TEST_DATA.md)를 따른다.
+로컬 스크립트가 SSM 터널의 RDS와 배포된 API에 반영하며, 앱 자동 seed·이미지·Terraform 설정은 변경하지 않는다.
 
 고정 AWS Provider 6.25.0의 Valkey AUTH 인자는 write-only가 아니므로 **cache_auth_token은 암호화된 Terraform State·saved plan에도 포함될 수 있다**.
 P2~P4 plan 시 `TF_VAR_cache_auth_token` 같은 보호된 입력으로 전달하고, 공유·출력 없이 세션 종료 시 해제한다. 앱 시크릿과 같은 값을 사용하며 회전은 별도 작업으로 다룬다.

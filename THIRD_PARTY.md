@@ -145,3 +145,30 @@ AL2023의 Docker·AWS CLI·SSM·CloudWatch Agent·Python·jq 등 운영 패키�
 - [PostgreSQL 17 ALTER ROLE 권한](https://www.postgresql.org/docs/17/sql-alterrole.html), [RDS 관리자 역할 제약](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Appendix.PostgreSQL.CommonDBATasks.Roles.rds_superuser.html): 비-superuser 관리자에서 앱 역할을 초기화하는 SQL과 권한 속성 검사의 근거. 직접 작성한 초기화·진단 코드이며 외부 완성 스크립트 복사 없음.
 
 Terraform·IAM 정책·배포 스크립트는 본 프로젝트의 P0~P4 설계에 맞춰 작성했다. 외부 완성 Terraform 모듈을 복사하거나 원격 모듈로 도입하지 않았다.
+
+## 배포 환경 가상 데이터 준비
+
+- [PostgreSQL 17 psql](https://www.postgresql.org/docs/17/app-psql.html): 환경 변수에서 읽은 값을 SQL 리터럴로 인용하고 오류 시 중단하는 운영자 실행 방식 참고.
+- [Python 3.13 urllib.request](https://docs.python.org/3.13/library/urllib.request.html): 쿠키를 유지하는 API 호출과 외부 리다이렉트 차단 구현 참고.
+- `scripts/data/`는 본 프로젝트의 API·Flyway 스키마에 맞춰 직접 작성했다. BCrypt 해시 재사용은 기존 `LocalSeedRunner`와 같은 가상 자료 생성 방식이다. 신규 외부 라이브러리·외부 완성 seed 코드 도입 없음.
+
+## k6 P0 조회 기준 측정
+
+- k6 **2.4.0**, AGPL-3.0: [공식 릴리스](https://github.com/grafana/k6/releases/tag/v2.4.0). Windows amd64 ZIP의 공식 SHA-256을 설치 스크립트에 고정하고 실제 다운로드 파일과 확인했다. 바이너리는 `.local/`에만 보관하며 저장소에 포함하지 않는다.
+- [constant-arrival-rate](https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/constant-arrival-rate/), [집계와 custom summary](https://grafana.com/docs/k6/latest/results-output/end-of-test/custom-summary/), [웹 대시보드·HTML 내보내기](https://grafana.com/docs/k6/latest/results-output/web-dashboard/): 고정 속도 시나리오, API별 수치·실패 결과, 로컬 HTML 그래프 생성의 공식 동작 참고.
+- `tests/load/w1-read.js`·`scripts/load/`는 프로젝트의 목록/상세/정원 API와 W1 비율에 맞춰 직접 작성했다. 외부 원격 JS·HTML 리포트 라이브러리·클라우드 부하 서비스를 사용하지 않는다. 발생기 CPU/RSS는 Python 표준 라이브러리의 Windows API 호출로 수집한다.
+- [Dropped iterations](https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/dropped-iterations/), [Arrival-rate VU allocation](https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/arrival-rate-vu-allocation/): 미전송 iteration과 실제 HTTP 실패를 구분하고 발생기 설정·대상 지연 가능성을 확인하는 진단 기준. 첫 200 RPS의 누락 2회를 완전 통과로 처리하지 않는 근거.
+- [SharedArray](https://grafana.com/docs/k6/latest/javascript-api/k6-data/sharedarray/), [k6/execution](https://grafana.com/docs/k6/latest/javascript-api/k6-execution/): W2의 보호된 세션을 VU 사이에 공유하고 scenario iteration으로 사용자당 1회 신청을 배정하는 기준. 중복 검사는 SharedArray 생성 시 한 번 수행하며 쿠키·JWT를 측정 로그에 출력하지 않는다.
+- 정합성 전용 k6·Python 실행기와 짧은 실행의 결과 HTML은 기존 프로젝트 계약에 맞춰 직접 작성했다. 마감/중복의 정확한 업무 code를 검증하며 코드·라이브러리 추가 없이 기존 k6 모듈·Python 표준 라이브러리를 사용한다.
+
+## S1 장애 대응 실행기
+
+- [ramping-arrival-rate](https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/ramping-arrival-rate/), [k6/execution](https://grafana.com/docs/k6/latest/javascript-api/k6-execution/): S2 성장 곡선의 도착률 예약, scenario 시작 시각과 VU metric phase 태그의 공식 동작 참고. 성장 JS는 기존 프로젝트 W1 요청 함수를 재사용하며 새 라이브러리 도입 없음.
+
+- [SSM SendCommand](https://docs.aws.amazon.com/cli/latest/reference/ssm/send-command.html), [ASG 상태 검사](https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-checks-overview.html), [ALB 대상 상태 검사](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html): 한 노드의 backend 중단, ELB 상태 검사에 따른 교체, 감지·실제 요청 회복·용량 복원의 구분 근거.
+- `scripts/load/run_s1.py`·`tests/load/s1-read.js`는 기존 프로젝트 API와 Compose에 맞춰 직접 작성했다. 기존 k6와 Python 표준 라이브러리만 사용하며 새 외부 라이브러리·완성 장애 주입 도구 도입 없음.
+
+## P3 성장·축소 관측
+
+- [AWS target tracking](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html): ALB 대상당 분 단위 처리량 목표, 관리형 경보, 워밍업·점진적 축소·지표 누락의 동작 참고. 실행기는 해당 정책이나 관리형 경보를 수정하지 않는다.
+- run_p3_growth.py·scale-in-read.js는 기존 W1 함수를 재사용하는 프로젝트 코드이며 Python 표준 라이브러리와 기존 고정 k6만 사용한다. 대수 SVG/HTML도 외부 스크립트 없이 로컬 생성한다.
